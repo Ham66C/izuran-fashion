@@ -4,21 +4,23 @@
 
 @layer base {
   :root {
-    --color-cream: #F7F3EB;
-    --color-jute: #C5A77D;
-    --color-forest: #183D30;
-    --color-terracotta: #A84D32;
-    --color-charcoal: #24231F;
+    --color-obsidian: #11100E;
+    --color-espresso: #1E1A16;
+    --color-ivory: #F4EFE6;
+    --color-bronze: #B59461;
+    --color-copper: #C1633F;
   }
 
   html {
-    background-color: #F7F3EB;
-    color: #24231F;
+    background-color: #11100E;
+    color: #F4EFE6;
     font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
     overflow-x: hidden;
   }
 
   body {
+    background-color: #11100E;
+    color: #F4EFE6;
     overflow-x: hidden;
   }
 
@@ -27,16 +29,24 @@
   }
 }
 
-/* Subtle natural jute / plaster grain overlay */
-.bg-woven-grain {
+/* Subtle architectural stone grain overlay */
+.bg-atelier-grain {
   background-image:
-    radial-gradient(rgba(36, 35, 31, 0.03) 1px, transparent 0),
-    radial-gradient(rgba(197, 167, 125, 0.06) 1px, transparent 0);
-  background-size: 24px 24px;
-  background-position: 0 0, 12px 12px;
+    radial-gradient(rgba(181, 148, 97, 0.06) 1px, transparent 0),
+    radial-gradient(rgba(244, 239, 230, 0.03) 1px, transparent 0);
+  background-size: 32px 32px;
+  background-position: 0 0, 16px 16px;
 }
 
-/* Hide scrollbars cleanly for horizontal rails */
+.bg-ivory-grain {
+  background-image:
+    radial-gradient(rgba(30, 26, 22, 0.035) 1px, transparent 0),
+    radial-gradient(rgba(181, 148, 97, 0.06) 1px, transparent 0);
+  background-size: 28px 28px;
+  background-position: 0 0, 14px 14px;
+}
+
+/* Hide scrollbars cleanly */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -45,20 +55,20 @@
   scrollbar-width: none;
 }
 
-/* Custom editorial scrollbar */
+/* Custom dark gallery scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 ::-webkit-scrollbar-track {
-  background: #F7F3EB;
+  background: #11100E;
 }
 ::-webkit-scrollbar-thumb {
-  background: #C5A77D;
-  border-radius: 4px;
+  background: #4A3E30;
+  border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #A38559;
+  background: #B59461;
 }
 
 @media (prefers-reduced-motion: reduce) {

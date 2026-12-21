@@ -1,412 +1,441 @@
-import React, { useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import {
-  motion,
-  useMotionValue,
-  useSpring,
-  useReducedMotion,
-} from 'framer-motion';
-import { ArrowUpRight, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
+import React, { Suspense, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import * as THREE from 'three';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { ContactShadows, Environment } from '@react-three/drei';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowUpRight, ChevronLeft, ChevronRight, Hand, Rotate3d } from 'lucide-react';
 import { Product } from '@/types/brand';
 import { useStore } from '@/context/StoreContext';
+import { ProceduralJacket3D } from '@/components/three/ProceduralJacket3D';
 import { cn, formatPrice } from '@/lib/utils';
-import { Badge } from '@/components/ui/badge';
 
 interface JacketRailProps {
   products: Product[];
 }
 
-/**
- * Custom brushed-brass hook + sculpted Moroccan walnut atelier hanger
- */
-const AtelierHanger: React.FC<{ isHovered: boolean }> = ({ isHovered }) => (
-  <svg
-    viewBox="0 0 220 74"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    className="w-[74%] mx-auto -mb-5 relative z-20 pointer-events-none select-none"
-    aria-hidden="true"
-  >
-    <defs>
-      <linearGradient id="brassHook" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stopColor="#E6CFA8" />
-        <stop offset="45%" stopColor="#B8935B" />
-        <stop offset="100%" stopColor="#6F532A" />
-      </linearGradient>
-      <linearGradient id="walnutWood" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stopColor="#4A3728" />
-        <stop offset="55%" stopColor="#2D2017" />
-        <stop offset="100%" stopColor="#1B130E" />
-      </linearGradient>
-    </defs>
+const RAIL_SPACING = 2.35;
 
-    {/* Brass rail collar ring */}
-    <ellipse cx="110" cy="8" rx="9" ry="5" stroke="url(#brassHook)" strokeWidth="2.8" />
-    {/* Hook stem */}
-    <path
-      d="M110 12V28"
-      stroke="url(#brassHook)"
-      strokeWidth="3.2"
-      strokeLinecap="round"
-    />
-    {/* Brass collar ferrule */}
-    <rect x="105" y="25" width="10" height="7" rx="2" fill="url(#brassHook)" />
-
-    {/* Contoured sculpted wooden shoulder bar */}
-    <path
-      d="M110 31C84 32 48 45 14 64C10 66.5 12 72 18 71C48 64 82 54 110 54C138 54 172 64 202 71C208 72 210 66.5 206 64C172 45 136 32 110 31Z"
-      fill="url(#walnutWood)"
-      style={{
-        filter: isHovered
-          ? 'drop-shadow(0 8px 12px rgba(24, 61, 48, 0.25))'
-          : 'drop-shadow(0 4px 8px rgba(36, 35, 31, 0.22))',
-      }}
-    />
-    {/* Subtle brass inlay plate at center of hanger */}
-    <rect x="98" y="40" width="24" height="5" rx="1" fill="url(#brassHook)" opacity="0.85" />
-  </svg>
-);
-
-interface HangingJacketProps {
+interface RailGarmentNodeProps {
   product: Product;
-  collectionName: string;
-  currency: string;
   index: number;
-  hoveredId: string | null;
-  onHoverStart: (id: string) => void;
-  onHoverEnd: () => void;
-  viewDetailsLabel: string;
+  xPos: number;
+  isHovered: boolean;
+  isLifting: boolean;
+  anyLifting: boolean;
+  onHover: (idx: number | null) => void;
+  onLiftSelect: (product: Product, idx: number) => void;
 }
 
-const HangingJacketItem: React.FC<HangingJacketProps> = ({
+/**
+ * Individual physical 3D jacket suspended from the horizontal bronze showroom rail
+ * with spring-damped pendulum swing, forward hover pull, and physical lift-off animation.
+ */
+const RailGarmentNode: React.FC<RailGarmentNodeProps> = ({
   product,
-  collectionName,
-  currency,
   index,
-  hoveredId,
-  onHoverStart,
-  onHoverEnd,
-  viewDetailsLabel,
+  xPos,
+  isHovered,
+  isLifting,
+  anyLifting,
+  onHover,
+  onLiftSelect,
 }) => {
-  const prefersReducedMotion = useReducedMotion();
-  const cardRef = useRef<HTMLDivElement>(null);
+  const pivotRef = useRef<THREE.Group>(null);
+  const swingVelocity = useRef(0);
+  const swingAngle = useRef(0);
+  const prevHover = useRef(false);
 
-  const isHovered = hoveredId === product.id;
-  const isSiblingHovered = hoveredId !== null && !isHovered;
+  useFrame(({ clock }, rawDelta) => {
+    if (!pivotRef.current) return;
+    const dt = Math.min(rawDelta, 0.05);
+    const t = clock.getElapsedTime();
 
-  // Pendulum swing angle & subtle 3D perspective tilt driven by cursor velocity/position
-  const rawSwing = useMotionValue(0);
-  const rawRotateY = useMotionValue(0);
-
-  const swingZ = useSpring(rawSwing, { stiffness: 120, damping: 12, mass: 1.3 });
-  const rotateY = useSpring(rawRotateY, { stiffness: 160, damping: 18, mass: 0.9 });
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (prefersReducedMotion || !cardRef.current) return;
-    const rect = cardRef.current.getBoundingClientRect();
-    const relX = (e.clientX - rect.left) / rect.width - 0.5; // -0.5 to 0.5
-    // Natural pendulum reaction: nudging from left swings bottom right, and slight 3D turn
-    rawSwing.set(-relX * 7.5);
-    rawRotateY.set(relX * 14);
-  };
-
-  const handleMouseEnter = () => {
-    onHoverStart(product.id);
-    if (!prefersReducedMotion) {
-      rawSwing.set(index % 2 === 0 ? 2.4 : -2.4);
+    // Give a gentle physical pendulum kick when cursor enters
+    if (isHovered && !prevHover.current) {
+      swingVelocity.current += index % 2 === 0 ? 1.35 : -1.35;
     }
-  };
+    prevHover.current = isHovered;
 
-  const handleMouseLeave = () => {
-    onHoverEnd();
-    rawSwing.set(0);
-    rawRotateY.set(0);
-  };
+    // Harmonic spring pendulum physics
+    const ambientTarget = Math.sin(t * 0.95 + index * 1.3) * 0.018;
+    const stiffness = 18;
+    const damping = 3.2;
+    const force = -stiffness * (swingAngle.current - ambientTarget) - damping * swingVelocity.current;
+    swingVelocity.current += force * dt;
+    swingAngle.current += swingVelocity.current * dt;
+
+    // Target spatial coordinates (normal vs hovered vs physical lift-off toward camera)
+    const targetY = isLifting ? 0.34 : isHovered ? 0.06 : 0;
+    const targetZ = isLifting ? 2.25 : isHovered ? 0.55 : anyLifting ? -0.55 : 0;
+    const targetScale = isLifting ? 1.18 : isHovered ? 1.06 : anyLifting ? 0.92 : 1.0;
+
+    pivotRef.current.position.y = THREE.MathUtils.lerp(pivotRef.current.position.y, targetY, 0.09);
+    pivotRef.current.position.z = THREE.MathUtils.lerp(pivotRef.current.position.z, targetZ, 0.09);
+
+    const nextS = THREE.MathUtils.lerp(pivotRef.current.scale.x, targetScale, 0.09);
+    pivotRef.current.scale.setScalar(nextS);
+
+    if (isLifting) {
+      // Physical lift-off: smoothly spin 360° toward the visitor
+      pivotRef.current.rotation.y += dt * 2.4;
+      pivotRef.current.rotation.z = THREE.MathUtils.lerp(pivotRef.current.rotation.z, 0, 0.12);
+    } else {
+      const targetRotY = isHovered ? Math.sin(t * 1.2) * 0.24 : 0;
+      pivotRef.current.rotation.y = THREE.MathUtils.lerp(pivotRef.current.rotation.y, targetRotY, 0.08);
+      pivotRef.current.rotation.z = swingAngle.current;
+    }
+  });
 
   return (
-    <motion.div
-      ref={cardRef}
-      onMouseEnter={handleMouseEnter}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.6, delay: index * 0.06, ease: [0.22, 1, 0.36, 1] }}
-      style={{
-        transformOrigin: '50% 6px',
-        rotateZ: prefersReducedMotion ? 0 : swingZ,
-        perspective: 1100,
-      }}
-      className={cn(
-        'relative flex-shrink-0 snap-center w-[76vw] sm:w-[300px] md:w-[310px] lg:w-[320px] pt-1 transition-opacity duration-500',
-        isHovered ? 'z-30' : 'z-10',
-        isSiblingHovered ? 'opacity-75' : 'opacity-100'
-      )}
-    >
-      {/* Subtle ambient pendulum sway when idle */}
-      <motion.div
-        animate={
-          prefersReducedMotion || isHovered
-            ? { rotate: 0 }
-            : { rotate: [0, index % 2 === 0 ? 0.75 : -0.75, 0] }
-        }
-        transition={{
-          duration: 5.5 + (index % 3) * 1.1,
-          repeat: Infinity,
-          ease: 'easeInOut',
+    <group position={[xPos, 1.32, 0]}>
+      {/* Pivot placed directly at the hanger hook contact point on the rail */}
+      <group
+        ref={pivotRef}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          document.body.style.cursor = 'pointer';
+          onHover(index);
         }}
-        style={{ transformOrigin: '50% 6px' }}
+        onPointerOut={(e) => {
+          e.stopPropagation();
+          document.body.style.cursor = 'auto';
+          onHover(null);
+        }}
+        onClick={(e) => {
+          e.stopPropagation();
+          onLiftSelect(product, index);
+        }}
       >
-        <Link
-          to={`/product/${product.slug}`}
-          className="group block focus:outline-none"
-          aria-label={`Inspect ${product.name}`}
-        >
-          {/* Realistic Hanger hooking over the horizontal metallic rail */}
-          <AtelierHanger isHovered={isHovered} />
+        {/* Offset garment downward so hanger hook rests directly on the bronze rail */}
+        <group position={[0, -1.32, 0]}>
+          <ProceduralJacket3D
+            slug={product.slug}
+            model3dUrl={product.model3dUrl}
+            showHanger={!isLifting}
+            scale={0.96}
+          />
+        </group>
+      </group>
+    </group>
+  );
+};
 
-          {/* Hanging Garment Frame */}
-          <motion.div
-            animate={{
-              scale: isHovered ? 1.045 : 1,
-              y: isHovered ? 8 : 0,
-            }}
-            transition={{ type: 'spring', stiffness: 220, damping: 24 }}
-            style={{ rotateY: prefersReducedMotion ? 0 : rotateY }}
-            className="relative"
-          >
-            {/* Realistic cast wall shadow behind hanging jacket */}
-            <div
-              className={cn(
-                'absolute inset-x-6 top-6 bottom-2 rounded-sm transition-all duration-500 pointer-events-none',
-                isHovered
-                  ? 'bg-charcoal/25 blur-2xl translate-y-6 scale-95'
-                  : 'bg-charcoal/15 blur-xl translate-y-3 scale-90'
-              )}
-            />
+interface ShowroomSceneProps {
+  products: Product[];
+  focusIndex: number;
+  hoveredIndex: number | null;
+  liftingIndex: number | null;
+  onHover: (idx: number | null) => void;
+  onLiftSelect: (product: Product, idx: number) => void;
+}
 
-            {/* Garment Image Container */}
-            <div className="relative aspect-[3/4] overflow-hidden bg-cream-200 border border-jute/30 shadow-garment">
-              <img
-                src={product.mainImage}
-                alt={`${product.modelCode} — ${product.name}`}
-                loading="lazy"
-                className="w-full h-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-              />
+const ShowroomScene: React.FC<ShowroomSceneProps> = ({
+  products,
+  focusIndex,
+  hoveredIndex,
+  liftingIndex,
+  onHover,
+  onLiftSelect,
+}) => {
+  const { camera, size } = useThree();
+  const isCompact = size.width < 768;
 
-              {/* Subtle top studio vignette under hanger */}
-              <div className="absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-charcoal/20 to-transparent pointer-events-none" />
+  const totalWidth = Math.max((products.length - 1) * RAIL_SPACING, RAIL_SPACING);
+  const startX = -totalWidth / 2;
 
-              {/* Top badges */}
-              <div className="absolute top-3 left-3 right-3 flex items-start justify-between gap-2 pointer-events-none">
-                <span className="px-2 py-0.5 bg-cream/90 backdrop-blur-sm text-[10px] tracking-[0.2em] uppercase text-charcoal font-medium border border-jute/30">
-                  {product.modelCode}
-                </span>
-                {product.isLimitedEdition && (
-                  <Badge variant="terracotta" className="text-[9px] py-0.5 px-2">
-                    Limited Edition
-                  </Badge>
-                )}
-              </div>
+  const targetCamX = startX + focusIndex * RAIL_SPACING;
 
-              {/* Bottom prototype / reference disclosure + View Details overlay */}
-              <div className="absolute inset-x-0 bottom-0 p-3.5 bg-gradient-to-t from-charcoal/85 via-charcoal/40 to-transparent flex items-end justify-between gap-2">
-                <span className="text-[9px] uppercase tracking-[0.18em] text-cream/85">
-                  {product.mediaStatus === 'reference'
-                    ? 'Signature Reference'
-                    : product.mediaStatus === 'prototype'
-                      ? 'Atelier Concept'
-                      : 'Atelier Shoot'}
-                </span>
-                <span
-                  className={cn(
-                    'inline-flex items-center gap-1 px-2.5 py-1 bg-cream text-charcoal text-[10px] uppercase tracking-[0.16em] font-medium transition-all duration-300',
-                    isHovered ? 'opacity-100 translate-y-0' : 'opacity-90 sm:opacity-0 sm:translate-y-2'
-                  )}
-                >
-                  {viewDetailsLabel}
-                  <ArrowUpRight className="w-3 h-3" />
-                </span>
-              </div>
-            </div>
+  useFrame(() => {
+    // Smooth architectural rail tracking camera
+    const desiredX = liftingIndex !== null ? startX + liftingIndex * RAIL_SPACING : targetCamX;
+    const desiredZ = liftingIndex !== null ? 4.35 : isCompact ? 4.55 : 5.15;
+    const desiredY = liftingIndex !== null ? 0.25 : 0.18;
 
-            {/* Museum Placard Metadata below hanging piece */}
-            <div className="mt-4 px-1 text-center">
-              <p className="text-[10px] uppercase tracking-[0.22em] text-charcoal-soft">
-                {collectionName}
-              </p>
-              <h3 className="font-serif text-2xl text-charcoal mt-0.5 group-hover:text-forest transition-colors">
-                {product.name}
-              </h3>
-              <p className="text-xs text-charcoal-muted line-clamp-1 mt-0.5">
-                {product.subtitle}
-              </p>
-              <div className="mt-2 inline-flex items-center gap-2">
-                <span className="text-sm font-medium tracking-wider text-charcoal">
-                  {formatPrice(product.price, currency)}
-                </span>
-                {product.limitedQuantity && product.limitedQuantity > 0 && (
-                  <span className="text-[10px] uppercase tracking-[0.16em] text-terracotta">
-                    · {product.limitedQuantity} pcs
-                  </span>
-                )}
-              </div>
-            </div>
-          </motion.div>
-        </Link>
-      </motion.div>
-    </motion.div>
+    camera.position.x = THREE.MathUtils.lerp(camera.position.x, desiredX, 0.08);
+    camera.position.y = THREE.MathUtils.lerp(camera.position.y, desiredY, 0.08);
+    camera.position.z = THREE.MathUtils.lerp(camera.position.z, desiredZ, 0.08);
+    camera.lookAt(camera.position.x, 0.08, 0);
+  });
+
+  const railLength = totalWidth + 5.2;
+
+  return (
+    <>
+      <ambientLight intensity={0.46} color="#F4EFE6" />
+      {/* Dynamic spotlight following the focused/hovered garment */}
+      <spotLight
+        position={[targetCamX, 5.2, 4.2]}
+        angle={0.55}
+        penumbra={0.85}
+        intensity={2.6}
+        color="#FFF3E0"
+        castShadow
+      />
+      <directionalLight position={[-4, 3, 3]} intensity={0.75} color="#D6B583" />
+      <directionalLight position={[4, 2, -3]} intensity={0.65} color="#C1633F" />
+
+      {/* CONTINUOUS LUXURY METALLIC BRONZE RAIL */}
+      <group position={[0, 1.32, 0]}>
+        <mesh rotation={[0, 0, Math.PI / 2]} castShadow>
+          <cylinderGeometry args={[0.036, 0.036, railLength, 24]} />
+          <meshStandardMaterial color="#C8A870" metalness={0.92} roughness={0.2} />
+        </mesh>
+        {/* Architectural ceiling suspension drop-rods */}
+        {[-railLength * 0.42, 0, railLength * 0.42].map((rx, idx) => (
+          <group key={`rod-${idx}`} position={[rx, 0, 0]}>
+            <mesh position={[0, 1.4, 0]}>
+              <cylinderGeometry args={[0.014, 0.014, 2.8, 12]} />
+              <meshStandardMaterial color="#8A6D40" metalness={0.85} roughness={0.3} />
+            </mesh>
+            <mesh>
+              <cylinderGeometry args={[0.055, 0.055, 0.09, 16]} />
+              <meshStandardMaterial color="#2A241E" metalness={0.7} roughness={0.35} />
+            </mesh>
+          </group>
+        ))}
+      </group>
+
+      {/* SUSPENDED 3D GARMENTS */}
+      {products.map((product, idx) => (
+        <RailGarmentNode
+          key={product.id}
+          product={product}
+          index={idx}
+          xPos={startX + idx * RAIL_SPACING}
+          isHovered={hoveredIndex === idx}
+          isLifting={liftingIndex === idx}
+          anyLifting={liftingIndex !== null}
+          onHover={onHover}
+          onLiftSelect={onLiftSelect}
+        />
+      ))}
+
+      <Environment preset="studio" environmentIntensity={0.52} />
+      <ContactShadows
+        position={[0, -1.18, 0]}
+        opacity={0.55}
+        scale={railLength + 4}
+        blur={2.6}
+        far={3}
+        color="#000000"
+      />
+    </>
   );
 };
 
 export const JacketRail: React.FC<JacketRailProps> = ({ products }) => {
-  const { collections, settings, t } = useStore();
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const [activeIndex, setActiveIndex] = useState(0);
+  const { collections, settings } = useStore();
+  const navigate = useNavigate();
 
-  const getCollectionName = (collectionId: string) =>
-    collections.find((c) => c.id === collectionId)?.name ?? 'Atlas Origins';
+  const [focusIndex, setFocusIndex] = useState(0);
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [liftingIndex, setLiftingIndex] = useState<number | null>(null);
 
-  const scrollByAmount = (direction: 'left' | 'right') => {
-    if (!scrollRef.current) return;
-    const step = Math.min(scrollRef.current.clientWidth * 0.72, 420);
-    scrollRef.current.scrollBy({
-      left: direction === 'left' ? -step : step,
-      behavior: 'smooth',
-    });
+  const dragRef = useRef<{ active: boolean; startX: number }>({ active: false, startX: 0 });
+
+  const activeIdx = hoveredIndex ?? focusIndex;
+  const activeProduct = products[activeIdx] ?? products[0];
+  const activeCollection =
+    collections.find((c) => c.id === activeProduct?.collectionId)?.name ?? 'Atlas Origins';
+
+  const stepRail = (dir: -1 | 1) => {
+    setFocusIndex((prev) => Math.max(0, Math.min(products.length - 1, prev + dir)));
   };
 
-  const handleScroll = () => {
-    if (!scrollRef.current) return;
-    const el = scrollRef.current;
-    const itemWidth = el.scrollWidth / Math.max(products.length, 1);
-    const idx = Math.round(el.scrollLeft / itemWidth);
-    setActiveIndex(Math.max(0, Math.min(products.length - 1, idx)));
+  const handleLiftSelect = (product: Product, idx: number) => {
+    if (liftingIndex !== null) return;
+    setFocusIndex(idx);
+    setLiftingIndex(idx);
+    // Let the visitor experience the physical lift-off & 360° turn before entering full-screen inspection
+    setTimeout(() => {
+      document.body.style.cursor = 'auto';
+      navigate(`/product/${product.slug}`);
+    }, 820);
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    dragRef.current = { active: true, startX: e.clientX };
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragRef.current.active) return;
+    const dx = e.clientX - dragRef.current.startX;
+    dragRef.current.active = false;
+    if (Math.abs(dx) > 42) {
+      stepRail(dx < 0 ? 1 : -1);
+    }
   };
 
   return (
     <section
       id="showroom-rail"
-      className="relative py-20 md:py-28 bg-gradient-to-b from-cream via-cream-200/60 to-cream overflow-hidden border-y border-jute/25"
+      className="relative w-full bg-espresso-deep text-ivory border-y border-bronze/20 overflow-hidden"
     >
-      {/* Subtle architectural gallery light beams */}
+      {/* Subtle architectural museum backdrop lighting */}
       <div
-        className="absolute inset-0 pointer-events-none opacity-45"
+        className="absolute inset-0 pointer-events-none"
         style={{
           background:
-            'radial-gradient(ellipse 70% 45% at 50% 10%, rgba(197, 167, 125, 0.25), transparent 70%)',
+            'radial-gradient(ellipse 80% 50% at 50% 12%, rgba(181, 148, 97, 0.16), transparent 68%), linear-gradient(180deg, #11100E 0%, #1B1713 55%, #11100E 100%)',
         }}
       />
 
-      {/* Section Header */}
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 relative z-10">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 md:mb-16">
-          <div>
-            <div className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.26em] text-terracotta font-medium">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>{t.rail.eyebrow}</span>
-            </div>
-            <h2 className="font-serif text-4xl sm:text-5xl lg:text-6xl text-charcoal mt-3 font-normal tracking-tight">
-              {t.rail.title}
-            </h2>
-            <p className="text-sm sm:text-base text-charcoal-muted max-w-xl mt-3 leading-relaxed">
-              {t.rail.subtitle}
-            </p>
+      {/* Top Showroom Header */}
+      <div className="relative z-20 max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pt-16 sm:pt-24 pb-4 flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div>
+          <div className="inline-flex items-center gap-2.5 text-[10px] uppercase tracking-[0.32em] text-bronze-light">
+            <Rotate3d className="w-3.5 h-3.5 text-copper" />
+            <span>SIGNATURE 3D HANGING EXHIBITION</span>
           </div>
+          <h2 className="font-serif text-4xl sm:text-5xl lg:text-6xl text-ivory font-light mt-2 tracking-tight">
+            The Atelier Rail
+          </h2>
+          <p className="text-xs sm:text-sm text-stone-muted max-w-lg mt-2 leading-relaxed">
+            Six sculptural silhouettes suspended in architectural space. Hover to swing and draw
+            a garment forward — click any piece to lift it from the rail into 360° inspection.
+          </p>
+        </div>
 
-          {/* Rail Controls */}
-          <div className="flex items-center gap-3">
-            <span className="hidden lg:inline-block text-[11px] uppercase tracking-[0.2em] text-charcoal-soft mr-2">
-              {t.rail.hint}
-            </span>
-            <button
-              type="button"
-              onClick={() => scrollByAmount('left')}
-              aria-label="Scroll rail left"
-              className="w-11 h-11 rounded-full border border-charcoal/20 bg-cream/80 hover:bg-forest hover:text-cream hover:border-forest flex items-center justify-center transition-colors"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollByAmount('right')}
-              aria-label="Scroll rail right"
-              className="w-11 h-11 rounded-full border border-charcoal/20 bg-cream/80 hover:bg-forest hover:text-cream hover:border-forest flex items-center justify-center transition-colors"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
+        {/* Rail Navigation Controls */}
+        <div className="flex items-center gap-3">
+          <span className="hidden lg:inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.22em] text-stone-muted mr-2">
+            <Hand className="w-3.5 h-3.5 text-bronze" />
+            <span>Swipe or use arrows · Click jacket to lift</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => stepRail(-1)}
+            disabled={focusIndex === 0}
+            aria-label="Previous hanging jacket"
+            className="w-11 h-11 rounded-full border border-bronze/35 bg-obsidian/60 hover:bg-bronze hover:text-obsidian disabled:opacity-30 flex items-center justify-center transition-colors"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => stepRail(1)}
+            disabled={focusIndex >= products.length - 1}
+            aria-label="Next hanging jacket"
+            className="w-11 h-11 rounded-full border border-bronze/35 bg-obsidian/60 hover:bg-bronze hover:text-obsidian disabled:opacity-30 flex items-center justify-center transition-colors"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
         </div>
       </div>
 
-      {/* Continuous Metallic Horizontal Showroom Rail */}
-      <div className="relative">
-        {/* Wall-mounted Metallic Rail Bar */}
-        <div className="absolute left-0 right-0 top-[11px] z-10 pointer-events-none">
-          {/* Left & right architectural brackets */}
-          <div className="hidden sm:block absolute left-4 top-[-6px] w-3 h-6 bg-gradient-to-b from-charcoal to-charcoal-muted rounded-sm shadow" />
-          <div className="hidden sm:block absolute right-4 top-[-6px] w-3 h-6 bg-gradient-to-b from-charcoal to-charcoal-muted rounded-sm shadow" />
-
-          {/* Main brushed bronze/steel cylinder bar */}
-          <div
-            className="h-[10px] w-full shadow-md"
-            style={{
-              background:
-                'linear-gradient(180deg, #E8D5B5 0%, #B89763 32%, #6E5530 72%, #3D2E1A 100%)',
-            }}
-          />
-          {/* Underside soft wall shadow of the rail */}
-          <div className="h-5 w-full bg-gradient-to-b from-charcoal/15 to-transparent" />
-        </div>
-
-        {/* Scrollable / Swipeable Hanging Garments Track */}
-        <div
-          ref={scrollRef}
-          onScroll={handleScroll}
-          className="flex items-start gap-6 sm:gap-8 lg:gap-10 overflow-x-auto no-scrollbar snap-x snap-mandatory px-6 sm:px-10 lg:px-16 pb-10 pt-0.5 cursor-grab active:cursor-grabbing"
+      {/* FULL-BLEED 3D HANGING RAIL STAGE (ZERO RECTANGULAR CARDS) */}
+      <div
+        onPointerDown={handlePointerDown}
+        onPointerUp={handlePointerUp}
+        className="relative w-full h-[58vh] min-h-[430px] sm:h-[64vh] lg:h-[68vh] max-h-[740px] touch-pan-y select-none"
+      >
+        <Canvas
+          shadows
+          dpr={[1, 2]}
+          camera={{ position: [0, 0.18, 5.15], fov: 36 }}
+          gl={{ antialias: true, alpha: true }}
         >
-          {products.map((product, idx) => (
-            <HangingJacketItem
-              key={product.id}
-              product={product}
-              collectionName={getCollectionName(product.collectionId)}
-              currency={settings.currency}
-              index={idx}
-              hoveredId={hoveredId}
-              onHoverStart={setHoveredId}
-              onHoverEnd={() => setHoveredId(null)}
-              viewDetailsLabel={t.rail.viewDetails}
+          <Suspense fallback={null}>
+            <ShowroomScene
+              products={products}
+              focusIndex={focusIndex}
+              hoveredIndex={hoveredIndex}
+              liftingIndex={liftingIndex}
+              onHover={setHoveredIndex}
+              onLiftSelect={handleLiftSelect}
             />
-          ))}
-        </div>
+          </Suspense>
+        </Canvas>
+
+        {/* Lift-off cinematic status badge */}
+        <AnimatePresence>
+          {liftingIndex !== null && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className="absolute top-6 left-1/2 -translate-x-1/2 z-30 px-5 py-2.5 bg-obsidian/85 backdrop-blur-md border border-bronze/50 text-[10px] uppercase tracking-[0.28em] text-bronze-light"
+            >
+              Lifting {products[liftingIndex]?.name} from rail — Entering 360° Atelier View...
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
-      {/* Mobile & Desktop Quick Index Indicator */}
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 mt-2 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          {products.map((p, idx) => (
-            <button
-              key={p.id}
-              type="button"
-              aria-label={`Focus ${p.name}`}
-              onClick={() => {
-                if (!scrollRef.current) return;
-                const target = scrollRef.current.children[idx] as HTMLElement | undefined;
-                target?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-              }}
-              className={cn(
-                'h-1.5 transition-all duration-300 rounded-full',
-                idx === activeIndex ? 'w-8 bg-forest' : 'w-2 bg-jute/60 hover:bg-jute-dark'
-              )}
-            />
-          ))}
+      {/* FLOATING ARCHITECTURAL GARMENT PLACARD (NO BOXED CARD GRID) */}
+      {activeProduct && (
+        <div className="relative z-20 max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pb-16 sm:pb-20">
+          <div className="pt-6 border-t border-bronze/20 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeProduct.id}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.28 }}
+                className="space-y-1.5"
+              >
+                <div className="flex flex-wrap items-center gap-3 text-[10px] uppercase tracking-[0.26em]">
+                  <span className="text-copper font-semibold">{activeProduct.modelCode}</span>
+                  <span className="text-stone-muted">·</span>
+                  <span className="text-bronze-light">{activeCollection}</span>
+                  {activeProduct.isLimitedEdition && (
+                    <span className="px-2 py-0.5 border border-copper/60 text-copper-light text-[9px]">
+                      Limited Edition
+                    </span>
+                  )}
+                  <span className="text-stone-muted/75">
+                    · {activeProduct.model3dUrl ? '3D GLB Model' : '3D Atelier Prototype'}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-baseline gap-4">
+                  <h3 className="font-serif text-3xl sm:text-4xl lg:text-5xl text-ivory font-light">
+                    {activeProduct.name}
+                  </h3>
+                  <span className="font-serif text-2xl text-bronze-light">
+                    {formatPrice(activeProduct.price, settings.currency)}
+                  </span>
+                </div>
+                <p className="text-xs sm:text-sm text-stone-muted max-w-xl">
+                  {activeProduct.subtitle}
+                </p>
+              </motion.div>
+            </AnimatePresence>
+
+            <div className="flex flex-wrap items-center gap-4">
+              {/* Direct Silhouette Selector Strip */}
+              <div className="flex items-center gap-1.5">
+                {products.map((p, idx) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setFocusIndex(idx)}
+                    aria-label={`Focus ${p.name}`}
+                    className={cn(
+                      'h-8 px-2.5 text-[10px] uppercase tracking-[0.18em] border transition-all',
+                      idx === activeIdx
+                        ? 'border-bronze bg-bronze text-obsidian font-semibold'
+                        : 'border-bronze/25 text-stone-muted hover:border-bronze/60 hover:text-ivory'
+                    )}
+                  >
+                    0{idx + 1}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => handleLiftSelect(activeProduct, activeIdx)}
+                className="inline-flex items-center gap-2.5 px-6 py-3.5 bg-ivory text-obsidian hover:bg-bronze-light text-[11px] uppercase tracking-[0.22em] font-semibold transition-colors"
+              >
+                <span>Lift & Inspect 360°</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
         </div>
-        <span className="text-[11px] uppercase tracking-[0.22em] text-charcoal-muted">
-          {String(activeIndex + 1).padStart(2, '0')} / {String(products.length).padStart(2, '0')}
-        </span>
-      </div>
+      )}
     </section>
   );
 };

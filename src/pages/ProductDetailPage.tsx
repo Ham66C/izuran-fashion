@@ -1,27 +1,36 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import * as THREE from 'three';
+import { Canvas, useFrame } from '@react-three/fiber';
+import { ContactShadows, Environment, OrbitControls } from '@react-three/drei';
 import { motion } from 'framer-motion';
 import {
   ArrowLeft,
   Camera,
   Check,
   Copy,
+  Layers,
   MessageCircle,
   Minus,
   Plus,
+  Rotate3d,
   Ruler,
   ShieldCheck,
   ShoppingBag,
+  Sparkles,
   Truck,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 import { ALL_SIZES, GallerySlotKey, JacketSize } from '@/types/brand';
 import { cn, formatPrice } from '@/lib/utils';
 import { buildOrderWhatsAppUrl } from '@/lib/whatsapp';
-import { ProductViewer360 } from '@/components/product/ProductViewer360';
+import { ProceduralJacket3D } from '@/components/three/ProceduralJacket3D';
 import { SizeGuideModal } from '@/components/product/SizeGuideModal';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+
+type StageTab = '3d' | 'details' | 'photography';
+type AnglePreset = 'front' | 'left' | 'back' | 'right' | 'auto';
 
 const GALLERY_SLOTS: { key: GallerySlotKey; label: string }[] = [
   { key: 'front', label: '01 · Front View' },
@@ -42,6 +51,46 @@ const AVAILABILITY_LABEL: Record<string, string> = {
   sold_out: 'Currently Sold Out',
 };
 
+const ANGLE_RADIANS: Record<Exclude<AnglePreset, 'auto'>, number> = {
+  front: 0,
+  left: Math.PI / 2,
+  back: Math.PI,
+  right: -Math.PI / 2,
+};
+
+const InspectionGarmentStage: React.FC<{
+  slug: string;
+  model3dUrl?: string;
+  anglePreset: AnglePreset;
+  zoom: number;
+}> = ({ slug, model3dUrl, anglePreset, zoom }) => {
+  const groupRef = useRef<THREE.Group>(null);
+
+  useFrame(({ camera }, rawDelta) => {
+    const dt = Math.min(rawDelta, 0.05);
+    const targetZ = 3.55 / zoom;
+    camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetZ, 0.08);
+
+    if (!groupRef.current) return;
+    if (anglePreset === 'auto') {
+      groupRef.current.rotation.y += dt * 0.45;
+    } else {
+      const targetRot = ANGLE_RADIANS[anglePreset];
+      groupRef.current.rotation.y = THREE.MathUtils.lerp(
+        groupRef.current.rotation.y,
+        targetRot,
+        0.1
+      );
+    }
+  });
+
+  return (
+    <group ref={groupRef}>
+      <ProceduralJacket3D slug={slug} model3dUrl={model3dUrl} showHanger={false} scale={1.15} />
+    </group>
+  );
+};
+
 export const ProductDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const { products, collections, settings, t, addToBag, registerOrder } = useStore();
@@ -50,33 +99,45 @@ export const ProductDetailPage: React.FC = () => {
     () => products.find((p) => p.slug === slug) ?? products[0],
     [products, slug]
   );
-
   const collection = collections.find((c) => c.id === product?.collectionId);
+
+  const [stageTab, setStageTab] = useState<StageTab>('3d');
+  const [anglePreset, setAnglePreset] = useState<AnglePreset>('front');
+  const [zoom, setZoom] = useState(1);
+  const [activePhotoSlot, setActivePhotoSlot] = useState<GallerySlotKey>('front');
 
   const [selectedSize, setSelectedSize] = useState<JacketSize | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [sizeError, setSizeError] = useState(false);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
-  const [activeSlot, setActiveSlot] = useState<GallerySlotKey>('front');
   const [fallbackOrderModal, setFallbackOrderModal] = useState<{
     message: string;
     copied: boolean;
   } | null>(null);
 
+  useEffect(() => {
+    setStageTab('3d');
+    setAnglePreset('front');
+    setZoom(1);
+    setActivePhotoSlot('front');
+    setSelectedSize(null);
+    setQuantity(1);
+    setSizeError(false);
+  }, [product?.id]);
+
   if (!product) {
     return (
-      <div className="min-h-screen pt-32 px-6 text-center">
+      <div className="min-h-screen pt-32 px-6 text-center bg-obsidian text-ivory">
         <p className="font-serif text-3xl">Piece not found</p>
-        <Link to="/" className="text-xs uppercase tracking-[0.2em] underline mt-4 inline-block">
-          Return to Showroom
+        <Link to="/" className="text-xs uppercase tracking-[0.2em] underline mt-4 inline-block text-bronze-light">
+          Return to Atelier
         </Link>
       </div>
     );
   }
 
-  const activeImageUrl = product.gallery[activeSlot] || product.mainImage;
-  const activeImageLabel =
-    GALLERY_SLOTS.find((s) => s.key === activeSlot)?.label ?? '01 · Front View';
+  const uploadedPhotosCount = Object.values(product.gallery).filter(Boolean).length;
+  const activePhotoUrl = product.gallery[activePhotoSlot] || product.mainImage;
 
   const handleOrderWhatsApp = async () => {
     if (!selectedSize) {
@@ -120,149 +181,370 @@ export const ProductDetailPage: React.FC = () => {
     addToBag(product.id, selectedSize, quantity);
   };
 
-  const relatedProducts = products.filter((p) => p.id !== product.id).slice(0, 3);
+  const otherPieces = products.filter((p) => p.id !== product.id).slice(0, 4);
 
   return (
-    <div className="min-h-screen pt-24 pb-24 bg-cream">
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
-        {/* Breadcrumb */}
-        <div className="mb-8 flex items-center justify-between gap-4">
+    <div className="min-h-screen bg-obsidian text-ivory pb-28 md:pb-20">
+      {/* ============================================================
+          FULL-SCREEN IMMERSIVE 3D / DETAILS / PHOTOGRAPHY STAGE
+         ============================================================ */}
+      <section className="relative min-h-[82svh] pt-20 flex flex-col justify-between border-b border-bronze/20 overflow-hidden">
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background:
+              'radial-gradient(ellipse 65% 58% at 50% 48%, rgba(181, 148, 97, 0.16), rgba(17, 16, 14, 0.98) 76%)',
+          }}
+        />
+        <div className="absolute inset-0 bg-atelier-grain pointer-events-none" />
+
+        {/* Top Stage Bar: Back + Mode Switcher (3D VIEW / DETAILS / PHOTOGRAPHY) */}
+        <div className="relative z-20 max-w-[1440px] mx-auto w-full px-5 sm:px-8 lg:px-12 pt-4 flex flex-wrap items-center justify-between gap-4">
           <Link
             to="/#showroom-rail"
-            className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-charcoal-muted hover:text-forest transition-colors"
+            className="inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.24em] text-stone-muted hover:text-bronze-light transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>{t.product.backToCollection}</span>
+            <span>Back to Hanging Rail</span>
           </Link>
-          <span className="text-[10px] uppercase tracking-[0.22em] text-charcoal-soft">
-            {collection?.name ?? 'Atlas Origins'} · {product.modelCode}
+
+          {/* 3-Mode Stage Switcher */}
+          <div className="inline-flex items-center border border-bronze/30 bg-obsidian/80 backdrop-blur-md p-1">
+            {(
+              [
+                { id: '3d', label: '3D View', icon: Rotate3d },
+                { id: 'details', label: 'Details', icon: Sparkles },
+                { id: 'photography', label: 'Photography', icon: Camera },
+              ] as const
+            ).map((tab) => {
+              const Icon = tab.icon;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setStageTab(tab.id)}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 px-3.5 sm:px-5 py-2 text-[10px] uppercase tracking-[0.2em] transition-colors',
+                    stageTab === tab.id
+                      ? 'bg-ivory text-obsidian font-semibold'
+                      : 'text-stone-muted hover:text-ivory'
+                  )}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <span className="hidden md:inline-block text-[10px] uppercase tracking-[0.22em] text-bronze-light/80">
+            {product.model3dUrl ? 'Uploaded .GLB 3D Asset' : '3D Atelier Prototype · 360°'}
           </span>
         </div>
 
-        {/* Main 2-Column Editorial Product Experience */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 xl:gap-16 items-start">
-          {/* LEFT: 360° / 3D Viewer + 9-View Real Photography Gallery */}
-          <div className="lg:col-span-7 space-y-8">
-            <ProductViewer360
-              product={product}
-              activeImageUrl={activeImageUrl}
-              activeImageLabel={activeImageLabel}
-            />
+        {/* STAGE VIEWPORT */}
+        <div className="relative z-10 flex-1 flex items-center justify-center w-full min-h-[54vh] sm:min-h-[60vh]">
+          {stageTab === '3d' && (
+            <div className="relative w-full h-[58vh] sm:h-[64vh] max-h-[720px]">
+              <Canvas
+                shadows
+                dpr={[1, 2]}
+                camera={{ position: [0, 0.12, 3.55], fov: 36 }}
+                gl={{ antialias: true, alpha: true }}
+              >
+                <ambientLight intensity={0.5} color="#F4EFE6" />
+                <spotLight
+                  position={[3, 5, 4]}
+                  angle={0.45}
+                  penumbra={0.85}
+                  intensity={2.4}
+                  color="#FFF4E4"
+                  castShadow
+                />
+                <directionalLight position={[-3.5, 2, 2.5]} intensity={0.85} color="#D8B685" />
+                <directionalLight position={[0, 2, -4]} intensity={0.95} color="#E6CFA8" />
 
-            {/* 9-Position Editorial Photography Gallery */}
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="font-sans text-[11px] uppercase tracking-[0.24em] text-charcoal-muted">
-                  Atelier Photography Archive (9 Angles & Details)
+                <Suspense fallback={null}>
+                  <InspectionGarmentStage
+                    slug={product.slug}
+                    model3dUrl={product.model3dUrl}
+                    anglePreset={anglePreset}
+                    zoom={zoom}
+                  />
+                  <Environment preset="studio" environmentIntensity={0.55} />
+                  <ContactShadows
+                    position={[0, -1.2, 0]}
+                    opacity={0.55}
+                    scale={5}
+                    blur={2.8}
+                    far={2.6}
+                    color="#000000"
+                  />
+                </Suspense>
+
+                <OrbitControls
+                  enablePan={false}
+                  minDistance={1.9}
+                  maxDistance={5.2}
+                  rotateSpeed={0.75}
+                />
+              </Canvas>
+
+              {/* Floating Angle Presets & Zoom Controls */}
+              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex flex-wrap items-center justify-center gap-2 px-4 w-full max-w-2xl">
+                <div className="inline-flex items-center border border-bronze/30 bg-obsidian/80 backdrop-blur-md p-1">
+                  {(['front', 'left', 'back', 'right', 'auto'] as AnglePreset[]).map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setAnglePreset(preset)}
+                      className={cn(
+                        'px-3 py-1.5 text-[10px] uppercase tracking-[0.18em] transition-colors',
+                        anglePreset === preset
+                          ? 'bg-bronze text-obsidian font-semibold'
+                          : 'text-stone-muted hover:text-ivory'
+                      )}
+                    >
+                      {preset === 'auto' ? '360° Spin' : preset}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="inline-flex items-center border border-bronze/30 bg-obsidian/80 backdrop-blur-md p-1 gap-1">
+                  <button
+                    type="button"
+                    aria-label="Zoom out"
+                    onClick={() => setZoom((z) => Math.max(0.85, Number((z - 0.25).toFixed(2))))}
+                    className="w-8 h-8 flex items-center justify-center text-stone-muted hover:text-ivory"
+                  >
+                    <ZoomOut className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Zoom in"
+                    onClick={() => setZoom((z) => Math.min(1.85, Number((z + 0.25).toFixed(2))))}
+                    className="w-8 h-8 flex items-center justify-center text-stone-muted hover:text-ivory"
+                  >
+                    <ZoomIn className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {stageTab === 'details' && (
+            <div className="max-w-[1440px] mx-auto w-full px-5 sm:px-8 lg:px-12 py-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div className="lg:col-span-6 grid grid-cols-2 gap-4">
+                <div className="aspect-[4/5] overflow-hidden border border-bronze/25 bg-espresso">
+                  <img
+                    src="/images/details/craft-embroidery.jpg"
+                    alt="Amazigh handwoven embroidery detail"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="aspect-[4/5] overflow-hidden border border-bronze/25 bg-espresso mt-6">
+                  <img
+                    src="/images/details/collar-pocket.jpg"
+                    alt="Structured collar and pocket construction"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              </div>
+              <div className="lg:col-span-6 space-y-6">
+                <p className="text-[10px] uppercase tracking-[0.28em] text-copper">
+                  ARCHITECTURAL CONSTRUCTION & TEXTILES
+                </p>
+                <h2 className="font-serif text-3xl sm:text-5xl text-ivory font-light">
+                  {product.name} — Material Study
                 </h2>
-                <span className="text-[10px] uppercase tracking-[0.18em] text-charcoal-soft">
-                  {Object.values(product.gallery).filter(Boolean).length} / 9 Uploaded
-                </span>
+                <div className="space-y-4 text-sm text-stone/85 leading-relaxed">
+                  <div className="p-5 bg-espresso/80 border border-bronze/20 space-y-1.5">
+                    <p className="text-[10px] uppercase tracking-[0.22em] text-bronze-light">
+                      Fabric Composition
+                    </p>
+                    <p>{product.fabricComposition}</p>
+                  </div>
+                  <div className="p-5 bg-espresso/80 border border-bronze/20 space-y-1.5">
+                    <p className="text-[10px] uppercase tracking-[0.22em] text-bronze-light">
+                      Craftsmanship & Weaving
+                    </p>
+                    <p>{product.craftsmanshipNotes}</p>
+                  </div>
+                  <div className="p-5 bg-espresso/80 border border-bronze/20 space-y-1.5">
+                    <p className="text-[10px] uppercase tracking-[0.22em] text-bronze-light">
+                      Colorway
+                    </p>
+                    <p>{product.colorway}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {stageTab === 'photography' && (
+            <div className="max-w-[1440px] mx-auto w-full px-5 sm:px-8 lg:px-12 py-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+              <div className="lg:col-span-6">
+                <div className="relative aspect-[4/5] max-h-[600px] mx-auto overflow-hidden border border-bronze/25 bg-espresso">
+                  <img
+                    src={activePhotoUrl}
+                    alt={`${product.name} studio photograph`}
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute top-3 left-3 px-3 py-1 bg-obsidian/80 backdrop-blur-md border border-bronze/30 text-[9px] uppercase tracking-[0.2em] text-bronze-light">
+                    {product.mediaStatus === 'reference'
+                      ? 'Signature Reference Piece'
+                      : product.mediaStatus === 'prototype'
+                        ? 'Atelier Concept Prototype'
+                        : 'Production Photograph'}
+                  </div>
+                </div>
               </div>
 
-              <div className="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-3 gap-3">
-                {GALLERY_SLOTS.map((slot) => {
-                  const url = product.gallery[slot.key];
-                  const isActive = activeSlot === slot.key && Boolean(url);
+              <div className="lg:col-span-6 space-y-4">
+                <div className="flex items-center justify-between">
+                  <p className="text-[10px] uppercase tracking-[0.24em] text-bronze-light">
+                    Real Product Photography Archive ({uploadedPhotosCount}/9 Uploaded)
+                  </p>
+                  <Link
+                    to="/admin"
+                    className="text-[10px] uppercase tracking-[0.18em] text-copper hover:underline"
+                  >
+                    Upload Photos in Admin
+                  </Link>
+                </div>
 
-                  if (url) {
-                    return (
-                      <button
-                        key={slot.key}
-                        type="button"
-                        onClick={() => setActiveSlot(slot.key)}
-                        className={cn(
-                          'group relative aspect-[4/3] overflow-hidden border text-left transition-all bg-cream-200',
-                          isActive
-                            ? 'border-forest ring-1 ring-forest'
-                            : 'border-jute/35 hover:border-charcoal'
-                        )}
-                      >
-                        <img
-                          src={url}
-                          alt={`${product.name} — ${slot.label}`}
-                          loading="lazy"
-                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        />
-                        <div className="absolute inset-x-0 bottom-0 p-2 bg-gradient-to-t from-charcoal/80 to-transparent">
-                          <span className="text-[9px] uppercase tracking-[0.16em] text-cream block truncate">
+                <div className="grid grid-cols-3 gap-3">
+                  {GALLERY_SLOTS.map((slot) => {
+                    const url = product.gallery[slot.key];
+                    const isActive = activePhotoSlot === slot.key && Boolean(url);
+                    if (url) {
+                      return (
+                        <button
+                          key={slot.key}
+                          type="button"
+                          onClick={() => setActivePhotoSlot(slot.key)}
+                          className={cn(
+                            'relative aspect-[4/3] overflow-hidden border bg-espresso transition-all',
+                            isActive
+                              ? 'border-bronze ring-1 ring-bronze'
+                              : 'border-bronze/25 hover:border-ivory/60'
+                          )}
+                        >
+                          <img
+                            src={url}
+                            alt={slot.label}
+                            className="w-full h-full object-cover"
+                          />
+                          <span className="absolute inset-x-0 bottom-0 p-1.5 bg-gradient-to-t from-obsidian/90 to-transparent text-[8px] uppercase tracking-[0.15em] text-ivory text-left truncate">
                             {slot.label}
                           </span>
-                        </div>
-                      </button>
+                        </button>
+                      );
+                    }
+                    return (
+                      <div
+                        key={slot.key}
+                        className="aspect-[4/3] border border-dashed border-bronze/25 bg-espresso/40 p-2 flex flex-col items-center justify-center text-center"
+                      >
+                        <Camera className="w-3.5 h-3.5 text-stone-muted/60 mb-1" />
+                        <span className="text-[8px] uppercase tracking-[0.14em] text-stone-muted">
+                          {slot.label}
+                        </span>
+                        <span className="text-[7px] uppercase tracking-[0.12em] text-stone-muted/60 mt-0.5">
+                          Awaiting Shoot
+                        </span>
+                      </div>
                     );
-                  }
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
 
-                  return (
-                    <div
-                      key={slot.key}
-                      className="aspect-[4/3] border border-dashed border-jute/45 bg-cream-200/40 p-3 flex flex-col items-center justify-center text-center"
-                    >
-                      <Camera className="w-4 h-4 text-jute-dark/60 mb-1.5" />
-                      <span className="text-[9px] uppercase tracking-[0.16em] text-charcoal-muted leading-tight">
-                        {slot.label}
-                      </span>
-                      <span className="text-[8px] uppercase tracking-[0.14em] text-charcoal-soft mt-1">
-                        Awaiting Shoot
-                      </span>
-                    </div>
-                  );
-                })}
+      {/* ============================================================
+          ARCHITECTURAL SPECIFICATION & WHATSAPP ORDERING CONSOLE
+         ============================================================ */}
+      <section className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 py-14 sm:py-20">
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.55 }}
+          className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start"
+        >
+          {/* Left: Garment Narrative */}
+          <div className="lg:col-span-7 space-y-6">
+            <div className="flex flex-wrap items-center gap-3 text-[10px] uppercase tracking-[0.26em]">
+              <span className="text-copper font-semibold">{product.modelCode}</span>
+              <span className="text-stone-muted">·</span>
+              <span className="text-bronze-light">{collection?.name ?? 'Atlas Origins'}</span>
+              {product.isLimitedEdition && (
+                <span className="px-2.5 py-0.5 border border-copper/60 text-copper-light">
+                  Limited Edition
+                </span>
+              )}
+              {product.limitedQuantity && product.limitedQuantity > 0 && (
+                <span className="px-2.5 py-0.5 border border-bronze/40 text-bronze-light">
+                  {product.limitedQuantity} Numbered Pieces
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-bronze/20 pb-6">
+              <div>
+                <h1 className="font-serif text-4xl sm:text-6xl text-ivory font-light leading-none">
+                  {product.name}
+                </h1>
+                <p className="text-sm text-stone-muted mt-2">{product.subtitle}</p>
+              </div>
+              <div className="text-right">
+                <p className="font-serif text-3xl sm:text-4xl text-bronze-light">
+                  {formatPrice(product.price, settings.currency)}
+                </p>
+                <p className="text-[10px] uppercase tracking-[0.2em] text-stone-muted mt-1">
+                  {AVAILABILITY_LABEL[product.availabilityStatus]}
+                </p>
+              </div>
+            </div>
+
+            <p className="text-base text-stone/85 leading-relaxed max-w-2xl">
+              {product.description}
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4">
+              <div className="p-5 bg-espresso border border-bronze/20 space-y-2">
+                <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.22em] text-bronze-light">
+                  <ShieldCheck className="w-4 h-4 text-copper" />
+                  <span>{t.product.fabricCraft}</span>
+                </div>
+                <p className="text-xs text-stone-muted leading-relaxed">
+                  {product.fabricComposition}
+                </p>
+              </div>
+              <div className="p-5 bg-espresso border border-bronze/20 space-y-2">
+                <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.22em] text-bronze-light">
+                  <Truck className="w-4 h-4 text-copper" />
+                  <span>{t.product.shipping}</span>
+                </div>
+                <p className="text-xs text-stone-muted leading-relaxed">
+                  {product.shippingNotes || settings.shippingSummary}
+                </p>
               </div>
             </div>
           </div>
 
-          {/* RIGHT: Sticky Product Details & WhatsApp Ordering */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="lg:col-span-5 lg:sticky lg:top-28 space-y-7"
-          >
-            {/* Header Metadata */}
-            <div className="space-y-3 border-b border-jute/25 pb-6">
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="default">{product.modelCode}</Badge>
-                {product.isLimitedEdition && <Badge variant="terracotta">Limited Edition</Badge>}
-                {product.limitedQuantity && product.limitedQuantity > 0 && (
-                  <Badge variant="outline">{product.limitedQuantity} Pieces Numbered</Badge>
-                )}
-              </div>
-
-              <h1 className="font-serif text-4xl sm:text-5xl text-charcoal leading-[1.05]">
-                {product.name}
-              </h1>
-              <p className="text-sm text-charcoal-muted">{product.subtitle}</p>
-
-              <div className="pt-2 flex items-baseline justify-between gap-4">
-                <span className="font-serif text-3xl text-charcoal">
-                  {formatPrice(product.price, settings.currency)}
-                </span>
-                <span className="text-[11px] uppercase tracking-[0.18em] text-forest font-medium">
-                  {AVAILABILITY_LABEL[product.availabilityStatus]}
-                </span>
-              </div>
-            </div>
-
-            {/* Editorial Description */}
-            <p className="text-sm text-charcoal/85 leading-relaxed">{product.description}</p>
-
-            {/* Colorway */}
-            <div className="flex items-center justify-between text-xs py-3 border-y border-jute/20">
-              <span className="uppercase tracking-[0.2em] text-charcoal-soft">Colorway</span>
-              <span className="text-charcoal font-medium">{product.colorway}</span>
-            </div>
-
-            {/* Size Selector */}
+          {/* Right: Size Selector & Direct WhatsApp Concierge */}
+          <div className="lg:col-span-5 p-6 sm:p-8 bg-espresso border border-bronze/25 space-y-6">
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] uppercase tracking-[0.22em] text-charcoal font-medium">
+                <span className="text-[11px] uppercase tracking-[0.22em] text-ivory font-medium">
                   {t.product.selectSize}
                 </span>
                 <button
                   type="button"
                   onClick={() => setSizeGuideOpen(true)}
-                  className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.18em] text-charcoal-muted hover:text-terracotta underline underline-offset-4 transition-colors"
+                  className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.18em] text-bronze-light hover:text-ivory underline underline-offset-4"
                 >
                   <Ruler className="w-3.5 h-3.5" />
                   <span>{t.product.sizeGuide}</span>
@@ -285,10 +567,10 @@ export const ProductDetailPage: React.FC = () => {
                       className={cn(
                         'h-12 text-xs font-medium tracking-[0.14em] border transition-all',
                         isSelected
-                          ? 'bg-forest text-cream border-forest'
+                          ? 'bg-ivory text-obsidian border-ivory font-semibold'
                           : isAvailable
-                            ? 'bg-cream border-jute/45 text-charcoal hover:border-charcoal'
-                            : 'bg-cream-200/40 border-jute/20 text-charcoal-soft/40 line-through cursor-not-allowed'
+                            ? 'bg-obsidian/60 border-bronze/30 text-ivory hover:border-bronze-light'
+                            : 'bg-obsidian/20 border-bronze/10 text-stone-muted/35 line-through cursor-not-allowed'
                       )}
                     >
                       {size}
@@ -298,177 +580,137 @@ export const ProductDetailPage: React.FC = () => {
               </div>
 
               {sizeError && (
-                <p className="text-xs text-terracotta font-medium">{t.product.sizeRequired}</p>
+                <p className="text-xs text-copper-light font-medium">{t.product.sizeRequired}</p>
               )}
             </div>
 
-            {/* Quantity Selector */}
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] uppercase tracking-[0.22em] text-charcoal font-medium">
+            {/* Quantity */}
+            <div className="flex items-center justify-between py-3 border-y border-bronze/20">
+              <span className="text-[11px] uppercase tracking-[0.22em] text-stone-muted">
                 {t.product.quantity}
               </span>
-              <div className="inline-flex items-center border border-jute/45 bg-cream">
+              <div className="inline-flex items-center border border-bronze/35 bg-obsidian/60">
                 <button
                   type="button"
                   aria-label="Decrease quantity"
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                  className="w-10 h-10 flex items-center justify-center hover:bg-cream-200"
+                  className="w-10 h-10 flex items-center justify-center text-ivory hover:bg-bronze/20"
                 >
                   <Minus className="w-3.5 h-3.5" />
                 </button>
-                <span className="w-10 text-center text-sm font-medium">{quantity}</span>
+                <span className="w-10 text-center text-sm font-medium text-ivory">{quantity}</span>
                 <button
                   type="button"
                   aria-label="Increase quantity"
                   onClick={() => setQuantity((q) => Math.min(10, q + 1))}
-                  className="w-10 h-10 flex items-center justify-center hover:bg-cream-200"
+                  className="w-10 h-10 flex items-center justify-center text-ivory hover:bg-bronze/20"
                 >
                   <Plus className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
 
-            {/* Primary WhatsApp Order + Bag CTA */}
-            <div className="space-y-3 pt-2">
-              <Button
-                variant="primary"
-                size="lg"
-                className="w-full py-4 text-xs"
+            {/* Actions */}
+            <div className="space-y-3">
+              <button
+                type="button"
                 onClick={handleOrderWhatsApp}
                 disabled={product.availabilityStatus === 'sold_out'}
+                className="w-full py-4 bg-ivory text-obsidian hover:bg-bronze-light disabled:opacity-40 text-xs uppercase tracking-[0.24em] font-semibold flex items-center justify-center gap-2.5 transition-colors"
               >
                 <MessageCircle className="w-4 h-4" />
                 <span>{t.product.orderWhatsapp}</span>
-              </Button>
+              </button>
 
-              <Button
-                variant="outline"
-                size="lg"
-                className="w-full"
+              <button
+                type="button"
                 onClick={handleAddToSelection}
                 disabled={product.availabilityStatus === 'sold_out'}
+                className="w-full py-3.5 border border-bronze/40 text-ivory hover:border-bronze-light hover:text-bronze-light disabled:opacity-40 text-[11px] uppercase tracking-[0.2em] flex items-center justify-center gap-2 transition-colors"
               >
                 <ShoppingBag className="w-4 h-4" />
-                <span>Save to Atelier Selection</span>
-              </Button>
+                <span>Add to Atelier Selection</span>
+              </button>
             </div>
+          </div>
+        </motion.div>
 
-            {/* Craftsmanship & Shipping Accordion-Style Cards */}
-            <div className="space-y-4 pt-4 border-t border-jute/25">
-              <div className="p-4 bg-cream-200/55 border border-jute/25 space-y-2">
-                <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-forest font-medium">
-                  <ShieldCheck className="w-4 h-4" />
-                  <span>{t.product.fabricCraft}</span>
-                </div>
-                <p className="text-xs text-charcoal-muted leading-relaxed">
-                  {product.fabricComposition}
-                </p>
-                <p className="text-xs text-charcoal-muted leading-relaxed">
-                  {product.craftsmanshipNotes}
-                </p>
-              </div>
-
-              <div className="p-4 bg-cream-200/55 border border-jute/25 space-y-2">
-                <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-forest font-medium">
-                  <Truck className="w-4 h-4" />
-                  <span>{t.product.shipping}</span>
-                </div>
-                <p className="text-xs text-charcoal-muted leading-relaxed">
-                  {product.shippingNotes || settings.shippingSummary}
-                </p>
-              </div>
-            </div>
-          </motion.div>
-        </div>
-
-        {/* Related Pieces */}
-        <section className="mt-24 pt-16 border-t border-jute/25">
-          <div className="flex items-end justify-between mb-10">
+        {/* Continue Exploring — Minimal Horizontal Architectural Strip (No boxy cards) */}
+        <div className="mt-24 pt-14 border-t border-bronze/20">
+          <div className="flex items-end justify-between mb-8">
             <div>
-              <p className="text-[10px] uppercase tracking-[0.24em] text-terracotta">
-                Continue Exploring
+              <p className="text-[10px] uppercase tracking-[0.28em] text-copper">
+                CONTINUE THE EXHIBITION
               </p>
-              <h2 className="font-serif text-3xl sm:text-4xl text-charcoal mt-1">
-                Other Atelier Silhouettes
+              <h2 className="font-serif text-3xl sm:text-4xl text-ivory font-light mt-1">
+                Other Suspended Silhouettes
               </h2>
             </div>
             <Link
-              to="/#collection-grid"
-              className="text-xs uppercase tracking-[0.2em] text-charcoal-muted hover:text-forest underline underline-offset-4"
+              to="/#showroom-rail"
+              className="text-[11px] uppercase tracking-[0.2em] text-bronze-light hover:text-ivory underline underline-offset-4"
             >
-              View Full Collection
+              Return to Rail
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
-            {relatedProducts.map((item) => (
-              <Link key={item.id} to={`/product/${item.slug}`} className="group block">
-                <div className="aspect-[3/4] overflow-hidden bg-cream-200 border border-jute/30">
-                  <img
-                    src={item.mainImage}
-                    alt={item.name}
-                    loading="lazy"
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                  />
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+            {otherPieces.map((item) => (
+              <Link
+                key={item.id}
+                to={`/product/${item.slug}`}
+                className="group block border-t border-bronze/25 pt-4 hover:border-bronze-light transition-colors"
+              >
+                <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.22em] text-stone-muted">
+                  <span className="text-copper">{item.modelCode}</span>
+                  <span>{formatPrice(item.price, settings.currency)}</span>
                 </div>
-                <div className="mt-3 flex items-baseline justify-between">
-                  <div>
-                    <p className="text-[10px] uppercase tracking-[0.2em] text-charcoal-soft">
-                      {item.modelCode}
-                    </p>
-                    <h3 className="font-serif text-2xl text-charcoal group-hover:text-forest">
-                      {item.name}
-                    </h3>
-                  </div>
-                  <span className="text-sm font-medium text-charcoal">
-                    {formatPrice(item.price, settings.currency)}
-                  </span>
-                </div>
+                <h3 className="font-serif text-2xl sm:text-3xl text-ivory group-hover:text-bronze-light mt-1 transition-colors">
+                  {item.name}
+                </h3>
+                <p className="text-xs text-stone-muted line-clamp-1 mt-1">{item.subtitle}</p>
               </Link>
             ))}
           </div>
-        </section>
-      </div>
+        </div>
+      </section>
 
-      {/* Size Guide Modal */}
       <SizeGuideModal open={sizeGuideOpen} onClose={() => setSizeGuideOpen(false)} />
 
-      {/* Fallback Modal when WhatsApp Number hasn't been configured in Admin yet */}
+      {/* Fallback Modal when WhatsApp number is not yet configured in Admin */}
       {fallbackOrderModal && (
         <div
           onClick={() => setFallbackOrderModal(null)}
-          className="fixed inset-0 z-[80] bg-charcoal/55 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[80] bg-obsidian/80 backdrop-blur-sm flex items-center justify-center p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg bg-cream border border-jute/40 shadow-editorial p-6 sm:p-8 space-y-5"
+            className="w-full max-w-lg bg-espresso border border-bronze/40 shadow-editorial p-6 sm:p-8 space-y-5 text-ivory"
           >
             <div>
-              <p className="text-[10px] uppercase tracking-[0.22em] text-terracotta">
+              <p className="text-[10px] uppercase tracking-[0.24em] text-copper">
                 Order Logged · WhatsApp Configuration Required
               </p>
-              <h3 className="font-serif text-3xl text-charcoal mt-1">
-                Ready for WhatsApp Concierge
-              </h3>
-              <p className="text-xs text-charcoal-muted mt-2 leading-relaxed">
-                Your order inquiry has been saved in the Atelier Admin Dashboard. No business
-                WhatsApp number is configured yet — set your real number in Admin Settings to
-                enable one-click WhatsApp launch, or copy the pre-filled message below.
+              <h3 className="font-serif text-3xl mt-1">Ready for WhatsApp Concierge</h3>
+              <p className="text-xs text-stone-muted mt-2 leading-relaxed">
+                Your order inquiry has been saved in the Atelier Admin Dashboard. Configure your
+                real WhatsApp Business number in Admin Settings to enable instant WhatsApp launch,
+                or copy the pre-filled message below.
               </p>
             </div>
 
-            <pre className="p-4 bg-cream-200 border border-jute/30 text-xs text-charcoal whitespace-pre-wrap font-sans leading-relaxed">
+            <pre className="p-4 bg-obsidian border border-bronze/25 text-xs text-ivory whitespace-pre-wrap font-sans leading-relaxed">
               {fallbackOrderModal.message}
             </pre>
 
             <div className="flex flex-wrap items-center justify-end gap-3">
-              <Button
-                variant="outline"
-                size="sm"
+              <button
+                type="button"
                 onClick={() => {
                   navigator.clipboard.writeText(fallbackOrderModal.message);
                   setFallbackOrderModal((prev) => (prev ? { ...prev, copied: true } : null));
                 }}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 border border-bronze/40 text-xs uppercase tracking-[0.18em] text-ivory hover:border-ivory"
               >
                 {fallbackOrderModal.copied ? (
                   <>
@@ -481,11 +723,13 @@ export const ProductDetailPage: React.FC = () => {
                     <span>Copy Message</span>
                   </>
                 )}
-              </Button>
-              <Link to="/admin?tab=settings">
-                <Button variant="primary" size="sm">
-                  Configure WhatsApp Number
-                </Button>
+              </button>
+              <Link
+                to="/admin?tab=settings"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-ivory text-obsidian text-xs uppercase tracking-[0.18em] font-semibold"
+              >
+                <Layers className="w-3.5 h-3.5" />
+                <span>Configure WhatsApp</span>
               </Link>
             </div>
           </div>

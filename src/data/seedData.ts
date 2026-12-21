@@ -92,8 +92,8 @@ export const SEED_PRODUCTS: Product[] = [
     id: 'prod-03',
     slug: 'sahara-edition',
     modelCode: 'MODEL 03',
-    name: 'Sahara Edition',
-    subtitle: 'Desert Sand Minimalist Mandarin Chore Jacket',
+    name: 'Sahara Archive',
+    subtitle: 'Minimalist Sand Silhouette with Asymmetric Textile Placement',
     collectionId: 'col-atlas-origins',
     price: 460,
     description:
@@ -188,8 +188,8 @@ export const SEED_PRODUCTS: Product[] = [
     id: 'prod-06',
     slug: 'limited-craft',
     modelCode: 'MODEL 06',
-    name: 'Limited Craft',
-    subtitle: 'Tailored Wool & Woven Amazigh Tapestry Blazer-Jacket',
+    name: 'Atlas Experimental',
+    subtitle: 'Architectural Wool & Woven Amazigh Tapestry Construction',
     collectionId: 'col-architectural-craft',
     price: 680,
     description:

@@ -249,7 +249,7 @@ export const AdminDashboardPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen pt-24 pb-20 bg-cream">
+    <div className="min-h-screen pt-24 pb-20 bg-cream text-charcoal">
       <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
         {/* Top Bar */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-jute/30">

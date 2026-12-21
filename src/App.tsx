@@ -6,6 +6,7 @@ import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { BagDrawer } from '@/components/layout/BagDrawer';
 import { FloatingWhatsApp } from '@/components/layout/FloatingWhatsApp';
+import { MobileBottomNav } from '@/components/layout/MobileBottomNav';
 import { HomePage } from '@/pages/HomePage';
 import { ProductDetailPage } from '@/pages/ProductDetailPage';
 import { AdminDashboardPage } from '@/pages/AdminDashboardPage';
@@ -34,7 +35,7 @@ export const App: React.FC = () => {
       <StoreProvider>
         <BrowserRouter>
           <ScrollManager />
-          <div className="min-h-screen flex flex-col bg-cream text-charcoal">
+          <div className="min-h-screen flex flex-col bg-obsidian text-ivory">
             <Header />
             <main className="flex-1">
               <Routes>
@@ -46,7 +47,10 @@ export const App: React.FC = () => {
             </main>
             <Footer />
             <BagDrawer />
-            <FloatingWhatsApp />
+            <div className="hidden md:block">
+              <FloatingWhatsApp />
+            </div>
+            <MobileBottomNav />
           </div>
         </BrowserRouter>
       </StoreProvider>
