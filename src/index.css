@@ -3,16 +3,6 @@
 @tailwind utilities;
 
 @layer base {
-  :root {
-    --color-background: #F4EFE6;
-    --color-foreground: #241D18;
-    --color-muted-foreground: #5E5248;
-    --color-card: #FAF7F2;
-    --color-card-foreground: #241D18;
-    --color-border: #D8C5A5;
-    --color-ring: #B59461;
-  }
-
   html {
     background-color: #F4EFE6;
     color: #241D18;

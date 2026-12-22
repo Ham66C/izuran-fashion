@@ -1,128 +1,17 @@
-import React, { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React from 'react';
 import { motion } from 'framer-motion';
-import { ArrowDown, ExternalLink } from 'lucide-react';
-import { ALL_SIZES, IZURAN_CONFIG, JACKETS, JacketProduct, JacketSize } from '@/data/jackets';
-import { ClothingRailHero, RailGarment } from '@/components/ui/product-rail-gallery';
+import { ArrowDown } from 'lucide-react';
+import { JACKETS, IZURAN_CONFIG } from '@/data/jackets';
+import { ClothingRailHero } from '@/components/ui/product-rail-gallery';
 import { useLocale } from '@/context/LocaleContext';
-import { buildGeneralWhatsAppUrl, buildJacketOrderWhatsAppUrl } from '@/lib/whatsapp';
+import { buildGeneralWhatsAppUrl } from '@/lib/whatsapp';
 import { WhatsAppIcon } from '@/components/ui/WhatsAppIcon';
-import { cn, formatPrice } from '@/lib/utils';
-
-const RailDetailOrderControls: React.FC<{
-  jacket: JacketProduct;
-  onClose: () => void;
-}> = ({ jacket, onClose }) => {
-  const { locale, t } = useLocale();
-  const [selectedSize, setSelectedSize] = useState<JacketSize | null>(null);
-  const [sizeError, setSizeError] = useState(false);
-
-  const handleOrder = () => {
-    if (!selectedSize) {
-      setSizeError(true);
-      return;
-    }
-    setSizeError(false);
-    const url = buildJacketOrderWhatsAppUrl(
-      jacket,
-      selectedSize,
-      1,
-      `${window.location.origin}/jacket/${jacket.slug}`,
-      locale
-    );
-    window.open(url, '_blank', 'noopener,noreferrer');
-  };
-
-  return (
-    <div className="space-y-3.5 text-start">
-      <div className="flex items-center justify-between">
-        <span className="text-[10px] uppercase tracking-[0.2em] text-espresso font-medium">
-          {t.detail.selectSize}
-        </span>
-        <span className="font-serif text-xl text-espresso">
-          {formatPrice(jacket.price, IZURAN_CONFIG.currency)}
-        </span>
-      </div>
-
-      <div className="grid grid-cols-6 gap-1.5" dir="ltr">
-        {ALL_SIZES.map((size) => {
-          const available = jacket.sizes.includes(size);
-          const active = selectedSize === size;
-          return (
-            <button
-              key={size}
-              type="button"
-              disabled={!available}
-              onClick={() => {
-                setSelectedSize(size);
-                setSizeError(false);
-              }}
-              className={cn(
-                'h-10 rounded-md text-xs font-medium border transition-all',
-                active
-                  ? 'bg-espresso text-ivory border-espresso'
-                  : available
-                    ? 'bg-ivory border-espresso/20 text-espresso hover:border-espresso'
-                    : 'bg-ivory-warm/50 border-sand/40 text-espresso-soft/40 line-through cursor-not-allowed'
-              )}
-            >
-              {size}
-            </button>
-          );
-        })}
-      </div>
-
-      {sizeError && <p className="text-xs text-terracotta font-medium">{t.detail.sizeRequired}</p>}
-
-      <button type="button" onClick={handleOrder} className="btn-primary w-full h-11">
-        <WhatsAppIcon className="w-4 h-4" />
-        <span>{t.detail.orderWhatsapp}</span>
-      </button>
-
-      <Link
-        to={`/jacket/${jacket.slug}`}
-        onClick={onClose}
-        className="w-full py-1.5 text-[10px] uppercase tracking-[0.18em] text-espresso-soft hover:text-espresso flex items-center justify-center gap-1.5 transition-colors"
-      >
-        <span>{t.detail.openFullPage}</span>
-        <ExternalLink className="w-3 h-3" />
-      </Link>
-    </div>
-  );
-};
+import { formatPrice } from '@/lib/utils';
 
 export const HomePage: React.FC = () => {
   const { locale, t } = useLocale();
   const originalJacket = JACKETS[0];
   const waUrl = buildGeneralWhatsAppUrl(locale);
-
-  const railItems: RailGarment[] = useMemo(
-    () =>
-      JACKETS.map((jacket) => ({
-        id: jacket.id,
-        name: jacket.name,
-        kind: 'jacket',
-        tag: formatPrice(jacket.price, IZURAN_CONFIG.currency),
-        description: jacket.tagline[locale],
-        image: jacket.cutoutImage,
-        details: [
-          jacket.collectionLabel[locale],
-          jacket.colorway[locale],
-          jacket.sizes.join(' · '),
-        ],
-      })),
-    [locale]
-  );
-
-  const railLabels = useMemo(
-    () =>
-      locale === 'ar'
-        ? { front: 'الأمام', back: 'الخلف', close: 'إغلاق', show: 'عرض' }
-        : locale === 'fr'
-          ? { front: 'Face', back: 'Dos', close: 'Fermer', show: 'Voir' }
-          : { front: 'Front', back: 'Back', close: 'Close', show: 'Show' },
-    [locale]
-  );
 
   const scrollToRail = () => {
     const el = document.getElementById('jacket-rail');
@@ -145,6 +34,7 @@ export const HomePage: React.FC = () => {
 
         <div className="relative z-10 max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 w-full">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            {/* Editorial Brand Statement */}
             <motion.div
               initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
@@ -193,6 +83,7 @@ export const HomePage: React.FC = () => {
               </div>
             </motion.div>
 
+            {/* Isolated Real WEBP Jacket Photograph */}
             <motion.div
               initial={{ opacity: 0, y: 16, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -215,37 +106,9 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* ============================================================
-          JACKETS PRODUCTS SECTION — EXACT ClothingRailHero INTEGRATION
-          Preserving the existing Warm Ivory background unchanged
+          MAIN JACKET SHOWROOM — PHOTOGRAPHY-BASED HANGING RAIL
          ============================================================ */}
-      <div
-        id="jacket-rail"
-        className="relative py-12 sm:py-16 bg-gradient-to-b from-ivory via-ivory-warm/55 to-ivory border-y border-sand/50 overflow-hidden"
-      >
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background:
-              'radial-gradient(ellipse 75% 42% at 50% 10%, rgba(216, 197, 165, 0.35), transparent 70%)',
-          }}
-        />
-        <ClothingRailHero
-          items={railItems}
-          hanger="wood"
-          autoplay
-          eyebrow={t.rail.eyebrow}
-          heading={t.rail.title}
-          caption={t.rail.hint}
-          labels={railLabels}
-          className="bg-transparent"
-          renderDetailAction={(item, _idx, close) => {
-            const matched = JACKETS.find((j) => j.id === item.id);
-            if (!matched) return null;
-            return <RailDetailOrderControls jacket={matched} onClose={close} />;
-          }}
-        />
-      </div>
+      <ClothingRailHero products={JACKETS} />
 
       {/* ============================================================
           OUR STORY & MOROCCAN AMAZIGH CRAFTSMANSHIP
@@ -278,6 +141,7 @@ export const HomePage: React.FC = () => {
             </div>
           </div>
 
+          {/* Authentic Macro Craft WEBP Diptych */}
           <div className="lg:col-span-7 grid grid-cols-12 gap-4 sm:gap-5 items-end">
             <div className="col-span-7 overflow-hidden">
               <img

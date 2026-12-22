@@ -4,15 +4,6 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Shadcn semantic tokens mapped to existing IZURAN Warm Ivory palette
-        background: 'var(--color-background)',
-        foreground: 'var(--color-foreground)',
-        'muted-foreground': 'var(--color-muted-foreground)',
-        card: 'var(--color-card)',
-        'card-foreground': 'var(--color-card-foreground)',
-        border: 'var(--color-border)',
-        ring: 'var(--color-ring)',
-
         ivory: {
           DEFAULT: '#F4EFE6',
           soft: '#FAF7F2',
