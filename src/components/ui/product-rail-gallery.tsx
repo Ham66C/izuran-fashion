@@ -40,68 +40,65 @@ export interface ClothingRailHeroProps {
 }
 
 /**
- * Photorealistic luxury boutique coat hanger:
- * - Curved brushed-chrome swivel hook wrapping cleanly OVER the top rail pole
- * - Machined brass collar ferrule
- * - Broad, sculpted dark-walnut wooden coat hanger shoulders with natural wood sheen & brass neck plaque
+ * Realistic boutique coat hanger engineered in two depth layers:
+ * - Hook & neck ferrule sit cleanly over the top horizontal metal rail
+ * - Broad walnut wooden shoulders tuck naturally BEHIND the jacket collar/shoulders
+ *   so the jacket looks physically draped over the hanger rather than pasted on top.
  */
-const SculptedHanger: React.FC<{ lifted?: boolean }> = ({ lifted = false }) => (
+const HangerHookAndNeck: React.FC = () => (
   <svg
-    viewBox="0 0 260 98"
+    viewBox="0 0 260 100"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    className="w-[68%] max-w-[205px] mx-auto -mb-11 sm:-mb-12 relative z-10 pointer-events-none select-none overflow-visible"
+    className="w-[70%] max-w-[205px] mx-auto -mb-[54px] sm:-mb-[60px] relative z-0 pointer-events-none select-none overflow-visible"
     aria-hidden="true"
   >
     <defs>
       <linearGradient id="rackChromeHook" x1="0%" y1="0%" x2="100%" y2="0%">
-        <stop offset="0%" stopColor="#8F8A82" />
-        <stop offset="32%" stopColor="#F5F1E9" />
-        <stop offset="58%" stopColor="#C8C0B4" />
-        <stop offset="100%" stopColor="#5C554C" />
+        <stop offset="0%" stopColor="#857E75" />
+        <stop offset="34%" stopColor="#F5F1E9" />
+        <stop offset="62%" stopColor="#C4BCB0" />
+        <stop offset="100%" stopColor="#544D44" />
       </linearGradient>
       <linearGradient id="rackBrassFerrule" x1="0%" y1="0%" x2="100%" y2="0%">
-        <stop offset="0%" stopColor="#7C5E34" />
+        <stop offset="0%" stopColor="#7A5D34" />
         <stop offset="40%" stopColor="#E6CE9E" />
         <stop offset="72%" stopColor="#B59461" />
-        <stop offset="100%" stopColor="#5E4625" />
+        <stop offset="100%" stopColor="#5B4423" />
       </linearGradient>
       <linearGradient id="walnutCoatBody" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stopColor="#6E513B" />
-        <stop offset="34%" stopColor="#4A3424" />
-        <stop offset="75%" stopColor="#2F1F15" />
-        <stop offset="100%" stopColor="#1D130C" />
+        <stop offset="0%" stopColor="#6B4F3A" />
+        <stop offset="38%" stopColor="#463122" />
+        <stop offset="78%" stopColor="#2B1C13" />
+        <stop offset="100%" stopColor="#1B110B" />
       </linearGradient>
       <linearGradient id="walnutTopBevel" x1="0%" y1="0%" x2="100%" y2="0%">
-        <stop offset="0%" stopColor="#8A684E" stopOpacity="0.25" />
-        <stop offset="35%" stopColor="#C49E7C" stopOpacity="0.55" />
-        <stop offset="50%" stopColor="#E2C3A3" stopOpacity="0.65" />
-        <stop offset="65%" stopColor="#C49E7C" stopOpacity="0.55" />
-        <stop offset="100%" stopColor="#8A684E" stopOpacity="0.25" />
+        <stop offset="0%" stopColor="#8A684E" stopOpacity="0.2" />
+        <stop offset="50%" stopColor="#DFBE9C" stopOpacity="0.6" />
+        <stop offset="100%" stopColor="#8A684E" stopOpacity="0.2" />
       </linearGradient>
     </defs>
 
-    {/* Metal-on-metal contact shadow where hook rests over the rail bar */}
-    <ellipse cx="130" cy="12" rx="11" ry="3.2" fill="#1A1410" opacity="0.32" />
+    {/* Contact shadow where hook wraps directly over the top horizontal metal rail */}
+    <ellipse cx="130" cy="14" rx="10" ry="3" fill="#1A1410" opacity="0.34" />
 
-    {/* Curved steel/chrome swivel hook wrapping cleanly over the top rail bar */}
+    {/* Curved metal hook connecting naturally onto the top rail */}
     <path
-      d="M119 15C119 6 124.5 2 130.5 2C137 2 141.5 6.8 141.5 13C141.5 19.2 136 22.8 130 26.8V41"
+      d="M120 17C120 7.5 125 3.5 130.5 3.5C136.5 3.5 140.5 8 140.5 14C140.5 20 135.5 23.5 130 27.5V43"
       stroke="#1A1410"
-      strokeOpacity="0.24"
-      strokeWidth="5.4"
+      strokeOpacity="0.22"
+      strokeWidth="5"
       strokeLinecap="round"
-      transform="translate(1.2 1.4)"
+      transform="translate(1.1 1.3)"
     />
     <path
-      d="M119 15C119 6 124.5 2 130.5 2C137 2 141.5 6.8 141.5 13C141.5 19.2 136 22.8 130 26.8V41"
+      d="M120 17C120 7.5 125 3.5 130.5 3.5C136.5 3.5 140.5 8 140.5 14C140.5 20 135.5 23.5 130 27.5V43"
       stroke="url(#rackChromeHook)"
-      strokeWidth="4.4"
+      strokeWidth="4.2"
       strokeLinecap="round"
     />
-    {/* Specular highlight line on hook */}
     <path
-      d="M120.5 12C121 6.5 125.5 3.6 130.5 3.6C135.2 3.6 138.8 7 139.2 11.5"
+      d="M121.5 13.5C122 8.2 126 5.2 130.5 5.2C135 5.2 138 8.2 138.4 12.5"
       stroke="#FFFFFF"
       strokeOpacity="0.65"
       strokeWidth="1"
@@ -109,41 +106,20 @@ const SculptedHanger: React.FC<{ lifted?: boolean }> = ({ lifted = false }) => (
     />
 
     {/* Machined brass collar ferrule */}
-    <rect x="124.5" y="36" width="11" height="9.5" rx="2" fill="url(#rackBrassFerrule)" />
-    <line x1="125" y1="39.5" x2="135" y2="39.5" stroke="#3D2B15" strokeOpacity="0.35" strokeWidth="0.8" />
+    <rect x="125" y="39" width="10" height="9" rx="1.8" fill="url(#rackBrassFerrule)" />
 
-    {/* Broad sculpted dark-walnut wooden coat hanger body */}
+    {/* Broad sculpted walnut wooden shoulders tucked naturally inside the jacket collar */}
     <path
-      d="M130 44.5C101 45.2 58 60.5 16 83.5C11 86.2 13 94 21 92.5C58 84 95 72.5 130 72.5C165 72.5 202 84 239 92.5C247 94 249 86.2 244 83.5C202 60.5 159 45.2 130 44.5Z"
+      d="M130 47C102 47.6 60 62 20 84.5C15.5 87 17.5 94 25 92.5C60 84.5 96 73.5 130 73.5C164 73.5 200 84.5 235 92.5C242.5 94 244.5 87 240 84.5C200 62 158 47.6 130 47Z"
       fill="url(#walnutCoatBody)"
-      style={{
-        filter: lifted
-          ? 'drop-shadow(0 14px 18px rgba(36, 29, 24, 0.34))'
-          : 'drop-shadow(0 6px 10px rgba(36, 29, 24, 0.24))',
-      }}
     />
-
-    {/* Contoured top bevel highlight along wooden shoulders */}
     <path
-      d="M21 84.2C61 62.2 102 47.6 130 47.2C158 47.6 199 62.2 239 84.2"
+      d="M25 85C63 63.5 103 49.8 130 49.4C157 49.8 197 63.5 235 85"
       stroke="url(#walnutTopBevel)"
-      strokeWidth="2.2"
+      strokeWidth="2"
       strokeLinecap="round"
     />
-
-    {/* Subtle lower arch shadow lip for 3D wood thickness */}
-    <path
-      d="M24 89.5C60 81.2 96 70.5 130 70.5C164 70.5 200 81.2 236 89.5"
-      stroke="#140C07"
-      strokeOpacity="0.55"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-    />
-
-    {/* Brushed brass boutique nameplate at hanger center */}
-    <rect x="116" y="54.5" width="28" height="5.5" rx="1.2" fill="url(#rackBrassFerrule)" />
-    <circle cx="119.2" cy="57.25" r="0.8" fill="#3D2B15" opacity="0.65" />
-    <circle cx="140.8" cy="57.25" r="0.8" fill="#3D2B15" opacity="0.65" />
+    <rect x="117" y="56.5" width="26" height="5" rx="1" fill="url(#rackBrassFerrule)" />
   </svg>
 );
 
@@ -223,10 +199,10 @@ const HangingGarment: React.FC<HangingGarmentProps> = ({
         aria-label={`Inspect ${jacket.name}`}
         className="group w-full text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bronze rounded-sm cursor-pointer"
       >
-        <SculptedHanger lifted={isHovered || isLifted} />
+        <HangerHookAndNeck />
 
-        {/* Real Transparent WEBP Jacket Photograph — naturally draped on sculpted hanger */}
-        <div className="relative px-2">
+        {/* Real Transparent WEBP Jacket Photograph — naturally suspended from hanger */}
+        <div className="relative px-2 z-10">
           <img
             src={jacket.cutoutImage}
             alt={`${jacket.name} — IZURAN`}
@@ -235,24 +211,16 @@ const HangingGarment: React.FC<HangingGarmentProps> = ({
             loading={index < 2 ? 'eager' : 'lazy'}
             draggable={false}
             className={cn(
-              'w-full h-[310px] sm:h-[350px] md:h-[375px] object-contain mx-auto transition-all duration-500 relative z-10',
+              'w-full h-[310px] sm:h-[350px] md:h-[375px] object-contain object-top mx-auto transition-all duration-500 relative z-10',
               isHovered
-                ? 'drop-shadow-[0_32px_34px_rgba(36,29,24,0.32)]'
-                : 'drop-shadow-[0_22px_24px_rgba(36,29,24,0.20)]'
-            )}
-          />
-          {/* Soft physical floor contact shadow beneath hanging hem */}
-          <div
-            aria-hidden="true"
-            className={cn(
-              'mx-auto mt-1 h-3 rounded-full bg-espresso/15 blur-md transition-all duration-500 pointer-events-none',
-              isHovered ? 'w-[52%] opacity-65 scale-95' : 'w-[60%] opacity-45'
+                ? 'drop-shadow-[0_30px_30px_rgba(36,29,24,0.28)]'
+                : 'drop-shadow-[0_20px_22px_rgba(36,29,24,0.18)]'
             )}
           />
         </div>
 
-        {/* Minimal Floating Garment Label */}
-        <div className="mt-4 px-2 space-y-1">
+        {/* Clean Unobstructed Product Label below hem */}
+        <div className="mt-6 px-2 space-y-1">
           <p className="text-[10px] uppercase tracking-[0.22em] text-espresso-soft">
             {jacket.code} · {jacket.collectionLabel[locale]}
           </p>
@@ -891,89 +859,33 @@ export const ClothingRailHero: React.FC<ClothingRailHeroProps> = ({ products, cl
         </div>
       </div>
 
-      {/* Realistic Physical Boutique Metal Clothing Rack Structure */}
-      <div className="relative max-w-[1440px] mx-auto px-2 sm:px-6 lg:px-10">
-        {/* Freestanding Metal Garment Rack Frame (Uprights + Elbow Joints + Crossbar + Weighted Floor Base) */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-3 sm:inset-x-8 lg:inset-x-12 top-0 bottom-[86px] z-0">
-          {/* Top Horizontal Cylindrical Brushed-Bronze / Dark-Steel Rail Pole */}
-          <div className="absolute inset-x-[6px] top-[9px] h-[14px] rounded-full shadow-[0_6px_14px_rgba(36,29,24,0.26)]"
+      {/* Single Top Horizontal Brushed-Bronze Metal Clothing Rail — NO side poles, NO bottom bars, NO feet */}
+      <div className="relative">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[10px] z-0">
+          {/* Cylindrical brushed-bronze horizontal clothing rail */}
+          <div
+            className="h-[13px] w-full shadow-[0_5px_12px_rgba(36,29,24,0.22)]"
             style={{
               background:
-                'linear-gradient(180deg, #F1E2C6 0%, #CFAF7A 26%, #9E7B47 56%, #5B4323 84%, #352613 100%)',
+                'linear-gradient(180deg, #F1E2C6 0%, #CFAF7A 28%, #9E7B47 58%, #5B4323 86%, #352613 100%)',
             }}
           />
-          {/* Subtle fine brushed metallic grain highlight on top bar */}
+          {/* Subtle top specular metal reflection */}
           <div
-            className="absolute inset-x-[16px] top-[11px] h-[3px] rounded-full opacity-65"
+            className="absolute inset-x-0 top-[2px] h-[2.5px] opacity-65"
             style={{
-              background: 'linear-gradient(90deg, transparent 0%, #FFF8EA 25%, #FFF8EA 75%, transparent 100%)',
+              background:
+                'linear-gradient(90deg, transparent 0%, #FFF8EA 20%, #FFF8EA 80%, transparent 100%)',
             }}
           />
-          {/* Underside cast wall shadow of the top crossbar */}
-          <div className="absolute inset-x-[10px] top-[23px] h-6 bg-gradient-to-b from-espresso/15 to-transparent blur-[2px]" />
-
-          {/* Left Machined Corner Elbow Joint + Vertical Metal Upright Pole + Floor Foot */}
-          <div className="absolute start-0 top-[9px] bottom-0 w-[13px]">
-            {/* Corner machined collar */}
-            <div
-              className="w-[16px] h-[18px] -ms-[1.5px] rounded-t-md shadow-sm"
-              style={{
-                background: 'linear-gradient(90deg, #4B371D 0%, #CFAF7A 42%, #8A6A3B 78%, #3B2B16 100%)',
-              }}
-            />
-            {/* Vertical tubular upright pole */}
-            <div
-              className="w-[12px] h-full shadow-[4px_0_12px_rgba(36,29,24,0.16)]"
-              style={{
-                background: 'linear-gradient(90deg, #4B371D 0%, #E7D2AC 32%, #A6834E 65%, #3B2B16 100%)',
-              }}
-            />
-            {/* Weighted boutique T-foot base */}
-            <div
-              className="absolute -bottom-[6px] -start-[14px] w-[42px] h-[8px] rounded-full shadow-[0_6px_12px_rgba(36,29,24,0.35)]"
-              style={{
-                background: 'linear-gradient(180deg, #CFAF7A 0%, #5B4323 70%, #24190D 100%)',
-              }}
-            />
-          </div>
-
-          {/* Right Machined Corner Elbow Joint + Vertical Metal Upright Pole + Floor Foot */}
-          <div className="absolute end-0 top-[9px] bottom-0 w-[13px]">
-            <div
-              className="w-[16px] h-[18px] -ms-[1.5px] rounded-t-md shadow-sm"
-              style={{
-                background: 'linear-gradient(90deg, #4B371D 0%, #CFAF7A 42%, #8A6A3B 78%, #3B2B16 100%)',
-              }}
-            />
-            <div
-              className="w-[12px] h-full shadow-[-4px_0_12px_rgba(36,29,24,0.16)]"
-              style={{
-                background: 'linear-gradient(90deg, #4B371D 0%, #E7D2AC 32%, #A6834E 65%, #3B2B16 100%)',
-              }}
-            />
-            <div
-              className="absolute -bottom-[6px] -end-[14px] w-[42px] h-[8px] rounded-full shadow-[0_6px_12px_rgba(36,29,24,0.35)]"
-              style={{
-                background: 'linear-gradient(180deg, #CFAF7A 0%, #5B4323 70%, #24190D 100%)',
-              }}
-            />
-          </div>
-
-          {/* Rear Lower Horizontal Stabilizer Bar (adds real physical rack depth behind hems) */}
-          <div
-            className="absolute inset-x-[10px] bottom-[10px] h-[7px] rounded-full opacity-80 shadow-sm"
-            style={{
-              background: 'linear-gradient(180deg, #D9BE8F 0%, #8C6E41 55%, #4A361C 100%)',
-            }}
-          />
-          {/* Soft Boutique Floor Ambient Shadow spanning under the entire rack */}
-          <div className="absolute inset-x-4 -bottom-[14px] h-5 rounded-full bg-espresso/12 blur-lg" />
+          {/* Soft underside shadow cast onto wall */}
+          <div className="h-5 w-full bg-gradient-to-b from-espresso/12 to-transparent" />
         </div>
 
         <div
           ref={scrollRef}
           onScroll={handleScroll}
-          className="relative z-10 flex items-start gap-4 sm:gap-8 lg:gap-10 overflow-x-auto no-scrollbar snap-x snap-mandatory px-6 sm:px-14 lg:px-16 pb-10 pt-0.5 cursor-grab active:cursor-grabbing"
+          className="relative z-10 flex items-start gap-5 sm:gap-8 lg:gap-10 overflow-x-auto no-scrollbar snap-x snap-mandatory px-6 sm:px-12 lg:px-16 pb-12 pt-0 cursor-grab active:cursor-grabbing"
         >
           {visibleProducts.map((jacket, idx) => (
             <HangingGarment
