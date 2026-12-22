@@ -3,24 +3,16 @@
 @tailwind utilities;
 
 @layer base {
-  :root {
-    --color-obsidian: #11100E;
-    --color-espresso: #1E1A16;
-    --color-ivory: #F4EFE6;
-    --color-bronze: #B59461;
-    --color-copper: #C1633F;
-  }
-
   html {
-    background-color: #11100E;
-    color: #F4EFE6;
+    background-color: #F4EFE6;
+    color: #241D18;
     font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
     overflow-x: hidden;
   }
 
   body {
-    background-color: #11100E;
-    color: #F4EFE6;
+    background-color: #F4EFE6;
+    color: #241D18;
     overflow-x: hidden;
   }
 
@@ -29,24 +21,6 @@
   }
 }
 
-/* Subtle architectural stone grain overlay */
-.bg-atelier-grain {
-  background-image:
-    radial-gradient(rgba(181, 148, 97, 0.06) 1px, transparent 0),
-    radial-gradient(rgba(244, 239, 230, 0.03) 1px, transparent 0);
-  background-size: 32px 32px;
-  background-position: 0 0, 16px 16px;
-}
-
-.bg-ivory-grain {
-  background-image:
-    radial-gradient(rgba(30, 26, 22, 0.035) 1px, transparent 0),
-    radial-gradient(rgba(181, 148, 97, 0.06) 1px, transparent 0);
-  background-size: 28px 28px;
-  background-position: 0 0, 14px 14px;
-}
-
-/* Hide scrollbars cleanly */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -55,17 +29,16 @@
   scrollbar-width: none;
 }
 
-/* Custom dark gallery scrollbar */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
 }
 ::-webkit-scrollbar-track {
-  background: #11100E;
+  background: #F4EFE6;
 }
 ::-webkit-scrollbar-thumb {
-  background: #4A3E30;
-  border-radius: 3px;
+  background: #D8C5A5;
+  border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #B59461;

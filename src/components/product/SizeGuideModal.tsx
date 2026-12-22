@@ -24,43 +24,42 @@ export const SizeGuideModal: React.FC<SizeGuideModalProps> = ({ open, onClose })
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         onClick={onClose}
-        className="fixed inset-0 z-[80] bg-charcoal/55 backdrop-blur-sm flex items-center justify-center p-4"
+        className="fixed inset-0 z-[80] bg-espresso/55 backdrop-blur-sm flex items-center justify-center p-4"
       >
         <motion.div
-          initial={{ opacity: 0, y: 18, scale: 0.98 }}
+          initial={{ opacity: 0, y: 16, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 12, scale: 0.98 }}
           onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-2xl bg-cream border border-jute/40 shadow-editorial p-6 sm:p-8"
+          className="w-full max-w-2xl bg-ivory text-espresso border border-sand shadow-atelier p-6 sm:p-8"
         >
-          <div className="flex items-start justify-between gap-4 pb-5 border-b border-jute/25">
+          <div className="flex items-start justify-between gap-4 pb-5 border-b border-sand/70">
             <div>
               <div className="inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.22em] text-terracotta">
                 <Ruler className="w-3.5 h-3.5" />
                 <span>Atelier Measurements</span>
               </div>
-              <h3 className="font-serif text-3xl text-charcoal mt-1">Size & Fit Guide</h3>
+              <h3 className="font-serif text-3xl text-espresso mt-1">Size & Fit Guide</h3>
             </div>
             <button
               type="button"
               onClick={onClose}
               aria-label="Close Size Guide"
-              className="w-9 h-9 flex items-center justify-center border border-jute/35 hover:border-charcoal"
+              className="w-9 h-9 flex items-center justify-center border border-sand-dark/50 hover:border-espresso"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
-          <p className="text-xs text-charcoal-muted mt-4 leading-relaxed">
-            IZURAN outerwear is engineered with a structured contemporary architectural drape.
-            Garment measurements below are taken flat across the exterior jute-canvas shell. For
-            heavy layering, take your normal size; for a sharper tailored line, size down once.
+          <p className="text-xs text-espresso-muted mt-4 leading-relaxed">
+            Measurements are taken flat across the outer natural jute shell. Choose your usual size
+            for a relaxed tailored drape, or mention your measurements in WhatsApp for guidance.
           </p>
 
           <div className="mt-6 overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-charcoal/20 text-[10px] uppercase tracking-[0.2em] text-charcoal-soft">
+                <tr className="border-b border-espresso/20 text-[10px] uppercase tracking-[0.2em] text-espresso-soft">
                   <th className="py-3 pr-4">Size</th>
                   <th className="py-3 px-3">Chest</th>
                   <th className="py-3 px-3">Shoulder</th>
@@ -72,23 +71,18 @@ export const SizeGuideModal: React.FC<SizeGuideModalProps> = ({ open, onClose })
                 {SIZE_ROWS.map((row) => (
                   <tr
                     key={row.size}
-                    className="border-b border-jute/20 last:border-none hover:bg-cream-200/60"
+                    className="border-b border-sand/50 last:border-none hover:bg-ivory-warm/70"
                   >
-                    <td className="py-3 pr-4 font-semibold text-charcoal">{row.size}</td>
-                    <td className="py-3 px-3 text-charcoal-muted">{row.chest}</td>
-                    <td className="py-3 px-3 text-charcoal-muted">{row.shoulder}</td>
-                    <td className="py-3 px-3 text-charcoal-muted">{row.length}</td>
-                    <td className="py-3 pl-3 text-charcoal-muted">{row.sleeve}</td>
+                    <td className="py-3 pr-4 font-semibold text-espresso">{row.size}</td>
+                    <td className="py-3 px-3 text-espresso-muted">{row.chest}</td>
+                    <td className="py-3 px-3 text-espresso-muted">{row.shoulder}</td>
+                    <td className="py-3 px-3 text-espresso-muted">{row.length}</td>
+                    <td className="py-3 pl-3 text-espresso-muted">{row.sleeve}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-
-          <p className="mt-5 text-[11px] text-charcoal-soft">
-            Need custom sleeve or length adjustments? Mention your height and measurements in your
-            WhatsApp atelier inquiry.
-          </p>
         </motion.div>
       </motion.div>
     )}

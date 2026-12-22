@@ -50,8 +50,8 @@ export const IzuranLogo: React.FC<IzuranLogoProps> = ({
   variant = 'dark',
   compact = false,
 }) => {
-  const colorClass = variant === 'light' ? 'text-cream' : 'text-charcoal';
-  const mutedClass = variant === 'light' ? 'text-jute-light/80' : 'text-charcoal-muted';
+  const colorClass = variant === 'light' ? 'text-ivory' : 'text-espresso';
+  const mutedClass = variant === 'light' ? 'text-sand/80' : 'text-espresso-soft';
 
   return (
     <div className={cn('inline-flex items-center gap-3 select-none', colorClass, className)}>
