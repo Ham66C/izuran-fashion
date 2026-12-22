@@ -40,88 +40,114 @@ export interface ClothingRailHeroProps {
 }
 
 /**
- * Realistic boutique coat hanger engineered in two depth layers:
- * - Hook & neck ferrule sit cleanly over the top horizontal metal rail
- * - Broad walnut wooden shoulders tuck naturally BEHIND the jacket collar/shoulders
- *   so the jacket looks physically draped over the hanger rather than pasted on top.
+ * Realistic boutique coat hanger with subtle layered transparency:
+ * - Brushed-chrome hook remains clearly connected to the top horizontal metal rail
+ * - Sculpted dark-walnut wooden shoulders use graduated semi-transparency behind the
+ *   collar and shoulders so the jacket stays visually dominant while appearing naturally suspended.
  */
-const HangerHookAndNeck: React.FC = () => (
-  <svg
-    viewBox="0 0 260 100"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    className="w-[70%] max-w-[205px] mx-auto -mb-[28px] sm:-mb-[32px] relative z-0 pointer-events-none select-none overflow-visible"
-    aria-hidden="true"
-  >
-    <defs>
-      <linearGradient id="rackChromeHook" x1="0%" y1="0%" x2="100%" y2="0%">
-        <stop offset="0%" stopColor="#857E75" />
-        <stop offset="34%" stopColor="#F5F1E9" />
-        <stop offset="62%" stopColor="#C4BCB0" />
-        <stop offset="100%" stopColor="#544D44" />
-      </linearGradient>
-      <linearGradient id="rackBrassFerrule" x1="0%" y1="0%" x2="100%" y2="0%">
-        <stop offset="0%" stopColor="#7A5D34" />
-        <stop offset="40%" stopColor="#E6CE9E" />
-        <stop offset="72%" stopColor="#B59461" />
-        <stop offset="100%" stopColor="#5B4423" />
-      </linearGradient>
-      <linearGradient id="walnutCoatBody" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stopColor="#6B4F3A" />
-        <stop offset="38%" stopColor="#463122" />
-        <stop offset="78%" stopColor="#2B1C13" />
-        <stop offset="100%" stopColor="#1B110B" />
-      </linearGradient>
-      <linearGradient id="walnutTopBevel" x1="0%" y1="0%" x2="100%" y2="0%">
-        <stop offset="0%" stopColor="#8A684E" stopOpacity="0.2" />
-        <stop offset="50%" stopColor="#DFBE9C" stopOpacity="0.6" />
-        <stop offset="100%" stopColor="#8A684E" stopOpacity="0.2" />
-      </linearGradient>
-    </defs>
+const HangerHookAndNeck: React.FC = () => {
+  const uid = React.useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  return (
+    <svg
+      viewBox="0 0 260 100"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className="w-[70%] max-w-[205px] mx-auto -mb-[28px] sm:-mb-[32px] relative z-0 pointer-events-none select-none overflow-visible"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id={`${uid}-chrome`} x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="#857E75" />
+          <stop offset="34%" stopColor="#F5F1E9" />
+          <stop offset="62%" stopColor="#C4BCB0" />
+          <stop offset="100%" stopColor="#544D44" />
+        </linearGradient>
+        <linearGradient id={`${uid}-brass`} x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="#7A5D34" />
+          <stop offset="40%" stopColor="#E6CE9E" />
+          <stop offset="72%" stopColor="#B59461" />
+          <stop offset="100%" stopColor="#5B4423" />
+        </linearGradient>
+        {/* Graduated semi-transparent walnut wood — softly visible at neckline, tapering subtly toward outer shoulders */}
+        <linearGradient id={`${uid}-wood`} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#6B4F3A" stopOpacity="0.52" />
+          <stop offset="42%" stopColor="#463122" stopOpacity="0.44" />
+          <stop offset="82%" stopColor="#2B1C13" stopOpacity="0.32" />
+          <stop offset="100%" stopColor="#1B110B" stopOpacity="0.22" />
+        </linearGradient>
+        <linearGradient id={`${uid}-fade`} x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.45" />
+          <stop offset="28%" stopColor="#FFFFFF" stopOpacity="0.85" />
+          <stop offset="50%" stopColor="#FFFFFF" stopOpacity="1" />
+          <stop offset="72%" stopColor="#FFFFFF" stopOpacity="0.85" />
+          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.45" />
+        </linearGradient>
+        <mask id={`${uid}-mask`}>
+          <rect x="0" y="40" width="260" height="60" fill={`url(#${uid}-fade)`} />
+        </mask>
+        <linearGradient id={`${uid}-bevel`} x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="#8A684E" stopOpacity="0.1" />
+          <stop offset="50%" stopColor="#DFBE9C" stopOpacity="0.42" />
+          <stop offset="100%" stopColor="#8A684E" stopOpacity="0.1" />
+        </linearGradient>
+      </defs>
 
-    {/* Contact shadow where hook wraps directly over the top horizontal metal rail */}
-    <ellipse cx="130" cy="14" rx="10" ry="3" fill="#1A1410" opacity="0.34" />
+      {/* Contact shadow where hook wraps directly over the top horizontal metal rail */}
+      <ellipse cx="130" cy="14" rx="10" ry="3" fill="#1A1410" opacity="0.32" />
 
-    {/* Curved metal hook connecting naturally onto the top rail */}
-    <path
-      d="M120 17C120 7.5 125 3.5 130.5 3.5C136.5 3.5 140.5 8 140.5 14C140.5 20 135.5 23.5 130 27.5V43"
-      stroke="#1A1410"
-      strokeOpacity="0.22"
-      strokeWidth="5"
-      strokeLinecap="round"
-      transform="translate(1.1 1.3)"
-    />
-    <path
-      d="M120 17C120 7.5 125 3.5 130.5 3.5C136.5 3.5 140.5 8 140.5 14C140.5 20 135.5 23.5 130 27.5V43"
-      stroke="url(#rackChromeHook)"
-      strokeWidth="4.2"
-      strokeLinecap="round"
-    />
-    <path
-      d="M121.5 13.5C122 8.2 126 5.2 130.5 5.2C135 5.2 138 8.2 138.4 12.5"
-      stroke="#FFFFFF"
-      strokeOpacity="0.65"
-      strokeWidth="1"
-      strokeLinecap="round"
-    />
+      {/* Curved metal hook — stays crisp and visibly connected to the top rail */}
+      <g opacity="0.92">
+        <path
+          d="M120 17C120 7.5 125 3.5 130.5 3.5C136.5 3.5 140.5 8 140.5 14C140.5 20 135.5 23.5 130 27.5V43"
+          stroke="#1A1410"
+          strokeOpacity="0.2"
+          strokeWidth="5"
+          strokeLinecap="round"
+          transform="translate(1.1 1.3)"
+        />
+        <path
+          d="M120 17C120 7.5 125 3.5 130.5 3.5C136.5 3.5 140.5 8 140.5 14C140.5 20 135.5 23.5 130 27.5V43"
+          stroke={`url(#${uid}-chrome)`}
+          strokeWidth="4.2"
+          strokeLinecap="round"
+        />
+        <path
+          d="M121.5 13.5C122 8.2 126 5.2 130.5 5.2C135 5.2 138 8.2 138.4 12.5"
+          stroke="#FFFFFF"
+          strokeOpacity="0.62"
+          strokeWidth="1"
+          strokeLinecap="round"
+        />
+      </g>
 
-    {/* Machined brass collar ferrule */}
-    <rect x="125" y="39" width="10" height="9" rx="1.8" fill="url(#rackBrassFerrule)" />
+      {/* Machined brass collar ferrule — subtle natural presence */}
+      <rect x="125" y="39" width="10" height="9" rx="1.8" fill={`url(#${uid}-brass)`} opacity="0.72" />
 
-    {/* Broad sculpted walnut wooden shoulders tucked naturally inside the jacket collar */}
-    <path
-      d="M130 47C102 47.6 60 62 20 84.5C15.5 87 17.5 94 25 92.5C60 84.5 96 73.5 130 73.5C164 73.5 200 84.5 235 92.5C242.5 94 244.5 87 240 84.5C200 62 158 47.6 130 47Z"
-      fill="url(#walnutCoatBody)"
-    />
-    <path
-      d="M25 85C63 63.5 103 49.8 130 49.4C157 49.8 197 63.5 235 85"
-      stroke="url(#walnutTopBevel)"
-      strokeWidth="2"
-      strokeLinecap="round"
-    />
-    <rect x="117" y="56.5" width="26" height="5" rx="1" fill="url(#rackBrassFerrule)" />
-  </svg>
-);
+      {/* Semi-transparent sculpted walnut wooden shoulders tucked naturally behind collar */}
+      <g mask={`url(#${uid}-mask)`}>
+        <path
+          d="M130 47C102 47.6 60 62 20 84.5C15.5 87 17.5 94 25 92.5C60 84.5 96 73.5 130 73.5C164 73.5 200 84.5 235 92.5C242.5 94 244.5 87 240 84.5C200 62 158 47.6 130 47Z"
+          fill={`url(#${uid}-wood)`}
+        />
+        <path
+          d="M25 85C63 63.5 103 49.8 130 49.4C157 49.8 197 63.5 235 85"
+          stroke={`url(#${uid}-bevel)`}
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+        <rect
+          x="117"
+          y="56.5"
+          width="26"
+          height="5"
+          rx="1"
+          fill={`url(#${uid}-brass)`}
+          opacity="0.48"
+        />
+      </g>
+    </svg>
+  );
+};
 
 interface HangingGarmentProps {
   jacket: JacketProduct;
