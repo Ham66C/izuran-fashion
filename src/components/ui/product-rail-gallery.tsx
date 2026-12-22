@@ -50,7 +50,7 @@ const HangerHookAndNeck: React.FC = () => (
     viewBox="0 0 260 100"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    className="w-[70%] max-w-[205px] mx-auto -mb-[54px] sm:-mb-[60px] relative z-0 pointer-events-none select-none overflow-visible"
+    className="w-[70%] max-w-[205px] mx-auto -mb-[28px] sm:-mb-[32px] relative z-0 pointer-events-none select-none overflow-visible"
     aria-hidden="true"
   >
     <defs>
