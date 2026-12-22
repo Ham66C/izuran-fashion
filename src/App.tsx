@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
 import { LocaleProvider } from '@/context/LocaleContext';
@@ -6,7 +6,8 @@ import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { FloatingWhatsApp } from '@/components/layout/FloatingWhatsApp';
 import { HomePage } from '@/pages/HomePage';
-import { ProductDetailPage } from '@/pages/ProductDetailPage';
+
+const LazyProductDetailPage = lazy(() => import('@/pages/ProductDetailPage'));
 
 const ScrollManager: React.FC = () => {
   const { pathname, hash } = useLocation();
@@ -35,12 +36,20 @@ export const App: React.FC = () => {
           <div className="min-h-screen flex flex-col bg-ivory text-espresso">
             <Header />
             <main className="flex-1">
-              <Routes>
-                <Route path="/" element={<HomePage />} />
-                <Route path="/jacket/:slug" element={<ProductDetailPage />} />
-                <Route path="/product/:slug" element={<ProductDetailPage />} />
-                <Route path="*" element={<HomePage />} />
-              </Routes>
+              <Suspense
+                fallback={
+                  <div className="min-h-[60vh] flex items-center justify-center text-xs uppercase tracking-[0.2em] text-espresso-soft">
+                    IZURAN...
+                  </div>
+                }
+              >
+                <Routes>
+                  <Route path="/" element={<HomePage />} />
+                  <Route path="/jacket/:slug" element={<LazyProductDetailPage />} />
+                  <Route path="/product/:slug" element={<LazyProductDetailPage />} />
+                  <Route path="*" element={<HomePage />} />
+                </Routes>
+              </Suspense>
             </main>
             <Footer />
             <FloatingWhatsApp />

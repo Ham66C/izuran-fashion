@@ -19,6 +19,34 @@
   h1, h2, h3, .font-editorial {
     font-family: 'Cormorant Garamond', Georgia, serif;
   }
+
+  /* Refined Modern Standard Arabic editorial typography */
+  html[lang='ar'] body {
+    font-family: 'Noto Naskh Arabic', 'Plus Jakarta Sans', system-ui, sans-serif;
+    letter-spacing: 0 !important;
+  }
+
+  html[lang='ar'] h1,
+  html[lang='ar'] h2,
+  html[lang='ar'] h3,
+  html[lang='ar'] .font-serif {
+    font-family: 'Noto Naskh Arabic', Georgia, serif;
+    letter-spacing: 0 !important;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2.5 rounded-full bg-espresso text-ivory px-7 h-12 text-[11px] font-medium uppercase tracking-[0.18em] shadow-sm transition-all duration-300 hover:bg-terracotta hover:-translate-y-[1px] hover:shadow-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bronze focus-visible:ring-offset-2 focus-visible:ring-offset-ivory active:translate-y-0 disabled:opacity-45 disabled:pointer-events-none;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2.5 rounded-full border border-espresso/30 bg-transparent text-espresso px-7 h-12 text-[11px] font-medium uppercase tracking-[0.18em] transition-all duration-300 hover:border-espresso hover:bg-espresso hover:text-ivory hover:-translate-y-[1px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bronze focus-visible:ring-offset-2 focus-visible:ring-offset-ivory active:translate-y-0 disabled:opacity-45 disabled:pointer-events-none;
+  }
+
+  .btn-whatsapp {
+    @apply inline-flex items-center justify-center gap-2.5 rounded-full bg-espresso text-ivory px-5 h-10 text-[11px] font-medium uppercase tracking-[0.16em] shadow-sm transition-all duration-300 hover:bg-[#1E3B2E] hover:-translate-y-[1px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bronze focus-visible:ring-offset-2 focus-visible:ring-offset-ivory active:translate-y-0;
+  }
 }
 
 .no-scrollbar::-webkit-scrollbar {

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AnimatePresence,
@@ -11,35 +11,40 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
-  MessageCircle,
+  Minus,
   Move,
+  Plus,
   RotateCcw,
-  RotateCw,
   Ruler,
   X,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { ALL_SIZES, IZURAN_CONFIG, JacketProduct, JacketSize } from '@/data/jackets';
+import {
+  ALL_SIZES,
+  COLLECTIONS,
+  CollectionKey,
+  IZURAN_CONFIG,
+  JacketProduct,
+  JacketSize,
+} from '@/data/jackets';
 import { buildJacketOrderWhatsAppUrl } from '@/lib/whatsapp';
 import { useLocale } from '@/context/LocaleContext';
 import { cn, formatPrice } from '@/lib/utils';
 import { SizeGuideModal } from '@/components/product/SizeGuideModal';
+import { WhatsAppIcon } from '@/components/ui/WhatsAppIcon';
 
 export interface ClothingRailHeroProps {
   products: JacketProduct[];
   className?: string;
 }
 
-/**
- * Realistic sculpted dark-walnut & brushed-bronze atelier garment hanger
- */
 const SculptedHanger: React.FC<{ lifted?: boolean }> = ({ lifted = false }) => (
   <svg
     viewBox="0 0 240 86"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    className="w-[62%] max-w-[190px] mx-auto -mb-8 sm:-mb-9 relative z-10 pointer-events-none select-none"
+    className="w-[62%] max-w-[185px] mx-auto -mb-8 sm:-mb-9 relative z-10 pointer-events-none select-none"
     aria-hidden="true"
   >
     <defs>
@@ -55,17 +60,13 @@ const SculptedHanger: React.FC<{ lifted?: boolean }> = ({ lifted = false }) => (
       </linearGradient>
     </defs>
 
-    {/* Curved bronze hook looping over the horizontal rail */}
     <path
       d="M111 14C111 6.5 117 3 122 3C128.5 3 132 7.5 132 13C132 18.5 126.5 21.5 120 25V36"
       stroke="url(#railBronzeHook)"
       strokeWidth="3.8"
       strokeLinecap="round"
     />
-    {/* Brass collar ferrule */}
     <rect x="115" y="33" width="10" height="8" rx="2" fill="url(#railBronzeHook)" />
-
-    {/* Contoured sculpted wooden shoulder bar */}
     <path
       d="M120 40C90 41 52 56 16 76C12 78.5 14 84 20 83C54 75 88 64 120 64C152 64 186 75 220 83C226 84 228 78.5 224 76C188 56 150 41 120 40Z"
       fill="url(#walnutHanger)"
@@ -75,7 +76,6 @@ const SculptedHanger: React.FC<{ lifted?: boolean }> = ({ lifted = false }) => (
           : 'drop-shadow(0 4px 8px rgba(36, 29, 24, 0.18))',
       }}
     />
-    {/* Subtle brass inlay plate */}
     <rect x="108" y="49" width="24" height="4.5" rx="1" fill="url(#railBronzeHook)" opacity="0.82" />
   </svg>
 );
@@ -99,6 +99,7 @@ const HangingGarment: React.FC<HangingGarmentProps> = ({
   onHoverEnd,
   onSelect,
 }) => {
+  const { locale } = useLocale();
   const prefersReducedMotion = useReducedMotion();
   const itemRef = useRef<HTMLDivElement>(null);
 
@@ -112,7 +113,7 @@ const HangingGarment: React.FC<HangingGarmentProps> = ({
   const handleMouseEnter = () => {
     onHoverStart(jacket.id);
     if (!prefersReducedMotion) {
-      rawSwing.set(index % 2 === 0 ? 2.6 : -2.6);
+      rawSwing.set(index % 2 === 0 ? 2.5 : -2.5);
     }
   };
 
@@ -120,7 +121,7 @@ const HangingGarment: React.FC<HangingGarmentProps> = ({
     if (prefersReducedMotion || !itemRef.current) return;
     const rect = itemRef.current.getBoundingClientRect();
     const relX = (e.clientX - rect.left) / rect.width - 0.5;
-    rawSwing.set(-relX * 7.5);
+    rawSwing.set(-relX * 7);
   };
 
   const handleMouseLeave = () => {
@@ -139,34 +140,35 @@ const HangingGarment: React.FC<HangingGarmentProps> = ({
         rotateZ: prefersReducedMotion ? 0 : swingZ,
       }}
       animate={{
-        y: isLifted ? -28 : isHovered ? 6 : 0,
-        scale: isLifted ? 1.04 : isHovered ? 1.06 : 1,
-        opacity: isLifted ? 0.25 : isSiblingHovered ? 0.72 : 1,
+        y: isLifted ? -24 : isHovered ? 6 : 0,
+        scale: isLifted ? 1.04 : isHovered ? 1.055 : 1,
+        opacity: isLifted ? 0.25 : isSiblingHovered ? 0.74 : 1,
       }}
       transition={{ type: 'spring', stiffness: 210, damping: 22 }}
       className={cn(
-        'relative flex-shrink-0 snap-center w-[74vw] sm:w-[290px] md:w-[300px] lg:w-[310px] pt-0 select-none',
+        'relative flex-shrink-0 snap-center w-[74vw] sm:w-[285px] md:w-[295px] lg:w-[305px] pt-0 select-none',
         isHovered ? 'z-30' : 'z-10'
       )}
     >
       <button
         type="button"
         onClick={() => onSelect(jacket)}
-        aria-label={`Lift and inspect ${jacket.name}`}
-        className="group w-full text-center focus:outline-none cursor-pointer"
+        aria-label={`Inspect ${jacket.name}`}
+        className="group w-full text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bronze rounded-sm cursor-pointer"
       >
-        {/* Sculpted hanger resting directly on the horizontal metallic rail */}
         <SculptedHanger lifted={isHovered || isLifted} />
 
-        {/* Real Transparent WEBP Jacket Photograph — NO box, NO card, NO background container */}
+        {/* Real Transparent WEBP Jacket Photograph — zero card/box container */}
         <div className="relative px-2">
           <img
             src={jacket.cutoutImage}
-            alt={`${jacket.name} — Moroccan Amazigh Jacket`}
+            alt={`${jacket.name} — IZURAN`}
+            width={600}
+            height={750}
             loading={index < 2 ? 'eager' : 'lazy'}
             draggable={false}
             className={cn(
-              'w-full h-[330px] sm:h-[360px] md:h-[380px] object-contain mx-auto transition-all duration-500',
+              'w-full h-[310px] sm:h-[350px] md:h-[375px] object-contain mx-auto transition-all duration-500',
               isHovered
                 ? 'drop-shadow-[0_28px_32px_rgba(36,29,24,0.28)]'
                 : 'drop-shadow-[0_18px_22px_rgba(36,29,24,0.16)]'
@@ -174,15 +176,15 @@ const HangingGarment: React.FC<HangingGarmentProps> = ({
           />
         </div>
 
-        {/* Minimal Floating Garment Label below hem */}
-        <div className="mt-5 px-2 space-y-1">
-          <p className="text-[10px] uppercase tracking-[0.26em] text-espresso-soft">
-            No. {jacket.code} · {jacket.collection}
+        {/* Minimal Floating Garment Label */}
+        <div className="mt-4 px-2 space-y-1">
+          <p className="text-[10px] uppercase tracking-[0.22em] text-espresso-soft">
+            {jacket.code} · {jacket.collectionLabel[locale]}
           </p>
           <h3 className="font-serif text-2xl sm:text-3xl text-espresso group-hover:text-terracotta transition-colors">
             {jacket.name}
           </h3>
-          <p className="text-xs font-medium tracking-[0.12em] text-espresso-muted">
+          <p className="text-xs font-medium tracking-[0.1em] text-espresso-muted">
             {formatPrice(jacket.price, IZURAN_CONFIG.currency)}
           </p>
         </div>
@@ -192,82 +194,111 @@ const HangingGarment: React.FC<HangingGarmentProps> = ({
 };
 
 /**
- * Clean, distraction-free Product Inspection Overlay opened when a jacket is lifted from the rail.
- * Supports multi-frame photographic 360° scrubbing when real angle sequences exist, or smooth
- * view switching + optical zoom inspection across all authentic available photographs.
+ * Fully responsive mobile-first Product Inspection Experience:
+ * - Mobile: Full-screen dedicated scrollable view with sticky top close bar, swipeable gallery,
+ *   uncropped photography, complete details, and sticky bottom WhatsApp Order bar.
+ * - Desktop: Centered luxury gallery modal with large photo + thumbnails & clean detail panel.
+ * - Locks body scroll cleanly and restores original scroll position on close.
  */
 const JacketInspectionModal: React.FC<{
   jacket: JacketProduct | null;
   onClose: () => void;
 }> = ({ jacket, onClose }) => {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const [activeViewIdx, setActiveViewIdx] = useState(0);
   const [selectedSize, setSelectedSize] = useState<JacketSize | null>(null);
+  const [quantity, setQuantity] = useState(1);
   const [sizeError, setSizeError] = useState(false);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [frame360, setFrame360] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
-  const dragStart = useRef({ x: 0, y: 0, panX: 0, panY: 0, frame: 0 });
 
-  useEffect(() => {
-    setActiveViewIdx(0);
-    setSelectedSize(null);
-    setSizeError(false);
-    setZoom(1);
-    setPan({ x: 0, y: 0 });
-    setFrame360(0);
-  }, [jacket?.id]);
+  const dragStart = useRef({ x: 0, y: 0, panX: 0, panY: 0 });
+  const swipeStartX = useRef<number | null>(null);
 
+  // Lock background page scroll & restore exact scrollY on close
   useEffect(() => {
     if (!jacket) return;
+    const savedScrollY = window.scrollY;
+    document.body.style.position = 'fixed';
+    document.body.style.top = `-${savedScrollY}px`;
+    document.body.style.left = '0';
+    document.body.style.right = '0';
+    document.body.style.overflow = 'hidden';
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.body.style.position = '';
+      document.body.style.top = '';
+      document.body.style.left = '';
+      document.body.style.right = '';
+      document.body.style.overflow = '';
+      window.scrollTo(0, savedScrollY);
+    };
   }, [jacket, onClose]);
+
+  useEffect(() => {
+    setActiveViewIdx(0);
+    setSelectedSize(null);
+    setQuantity(1);
+    setSizeError(false);
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  }, [jacket?.id]);
 
   if (!jacket) return null;
 
-  const has360 = Boolean(jacket.sequence360 && jacket.sequence360.length >= 6);
-  const activeView = jacket.views[activeViewIdx] ?? jacket.views[0];
-  const displaySrc = has360 && activeViewIdx === -1
-    ? jacket.sequence360![frame360]
-    : activeView?.src ?? jacket.frontImage;
+  const views = jacket.views;
+  const activeView = views[activeViewIdx] ?? views[0];
+  const hasMultipleViews = views.length > 1;
 
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    setIsDragging(true);
-    dragStart.current = {
-      x: e.clientX,
-      y: e.clientY,
-      panX: pan.x,
-      panY: pan.y,
-      frame: frame360,
-    };
-    e.currentTarget.setPointerCapture(e.pointerId);
+  const goView = (nextIdx: number) => {
+    const safe = ((nextIdx % views.length) + views.length) % views.length;
+    setActiveViewIdx(safe);
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
   };
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDragging) return;
-    const dx = e.clientX - dragStart.current.x;
-    const dy = e.clientY - dragStart.current.y;
-
-    if (has360 && activeViewIdx === -1 && jacket.sequence360) {
-      const total = jacket.sequence360.length;
-      const deltaFrames = Math.round(dx / 18);
-      setFrame360((((dragStart.current.frame + deltaFrames) % total) + total) % total);
-    } else if (zoom > 1) {
-      const limit = (zoom - 1) * 180;
-      setPan({
-        x: Math.max(-limit, Math.min(limit, dragStart.current.panX + dx)),
-        y: Math.max(-limit, Math.min(limit, dragStart.current.panY + dy)),
-      });
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (zoom > 1) {
+      setIsDragging(true);
+      dragStart.current = { x: e.clientX, y: e.clientY, panX: pan.x, panY: pan.y };
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } else if (hasMultipleViews) {
+      swipeStartX.current = e.clientX;
     }
   };
 
-  const handlePointerUp = () => setIsDragging(false);
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDragging || zoom <= 1) return;
+    const dx = e.clientX - dragStart.current.x;
+    const dy = e.clientY - dragStart.current.y;
+    const limit = (zoom - 1) * 180;
+    setPan({
+      x: Math.max(-limit, Math.min(limit, dragStart.current.panX + dx)),
+      y: Math.max(-limit, Math.min(limit, dragStart.current.panY + dy)),
+    });
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (isDragging) {
+      setIsDragging(false);
+      return;
+    }
+    if (swipeStartX.current !== null && hasMultipleViews) {
+      const dx = e.clientX - swipeStartX.current;
+      swipeStartX.current = null;
+      if (Math.abs(dx) > 45) {
+        goView(activeViewIdx + (dx < 0 ? 1 : -1));
+      }
+    }
+  };
 
   const handleOrderWhatsApp = () => {
     if (!selectedSize) {
@@ -278,10 +309,14 @@ const JacketInspectionModal: React.FC<{
     const url = buildJacketOrderWhatsAppUrl(
       jacket,
       selectedSize,
-      `${window.location.origin}/jacket/${jacket.slug}`
+      quantity,
+      `${window.location.origin}/jacket/${jacket.slug}`,
+      locale
     );
     window.open(url, '_blank', 'noopener,noreferrer');
   };
+
+  const totalPrice = formatPrice(jacket.price * quantity, IZURAN_CONFIG.currency);
 
   return (
     <>
@@ -290,258 +325,363 @@ const JacketInspectionModal: React.FC<{
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         onClick={onClose}
-        className="fixed inset-0 z-[70] bg-espresso/55 backdrop-blur-sm flex items-center justify-center p-0 sm:p-6 overflow-y-auto"
+        className="fixed inset-0 z-[70] bg-espresso/60 backdrop-blur-sm flex items-stretch lg:items-center justify-center lg:p-6"
       >
         <motion.div
-          initial={{ opacity: 0, y: 28, scale: 0.97 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 24, scale: 0.97 }}
-          transition={{ type: 'spring', stiffness: 260, damping: 28 }}
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 20 }}
+          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
           onClick={(e) => e.stopPropagation()}
-          className="relative w-full max-w-6xl min-h-screen sm:min-h-0 sm:max-h-[92vh] bg-ivory text-espresso shadow-atelier overflow-y-auto grid grid-cols-1 lg:grid-cols-12"
+          role="dialog"
+          aria-modal="true"
+          aria-label={jacket.name}
+          className="relative w-full h-[100dvh] lg:h-auto lg:max-h-[90vh] lg:max-w-6xl bg-ivory text-espresso shadow-atelier flex flex-col lg:grid lg:grid-cols-12 overflow-hidden"
         >
-          {/* Close & Return to Rail */}
+          {/* MOBILE STICKY TOP HEADER — Always accessible Close button + Name */}
+          <div className="lg:hidden shrink-0 h-14 px-4 bg-ivory/95 backdrop-blur-md border-b border-sand/70 flex items-center justify-between gap-3 z-30">
+            <div className="min-w-0">
+              <p className="font-serif text-xl text-espresso truncate leading-tight">
+                {jacket.name}
+              </p>
+              <p className="text-[10px] uppercase tracking-[0.18em] text-espresso-soft truncate">
+                {jacket.collectionLabel[locale]} · {formatPrice(jacket.price, IZURAN_CONFIG.currency)}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t.detail.backToRail}
+              className="w-10 h-10 shrink-0 rounded-full border border-espresso/20 bg-ivory-soft flex items-center justify-center text-espresso hover:bg-espresso hover:text-ivory transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* DESKTOP CLOSE BUTTON */}
           <button
             type="button"
             onClick={onClose}
-            aria-label="Return jacket to rail"
-            className="absolute top-4 right-4 z-30 inline-flex items-center gap-2 px-3.5 py-2 bg-ivory/90 backdrop-blur-sm border border-sand-dark/40 text-[10px] uppercase tracking-[0.2em] text-espresso hover:border-espresso transition-colors"
+            aria-label={t.detail.backToRail}
+            className="hidden lg:inline-flex absolute top-5 end-5 z-30 items-center gap-2 rounded-full px-4 h-10 bg-ivory/95 backdrop-blur-sm border border-espresso/20 text-[10px] uppercase tracking-[0.18em] text-espresso hover:bg-espresso hover:text-ivory transition-colors"
           >
-            <span className="hidden sm:inline">{t.detail.backToRail}</span>
-            <X className="w-4 h-4" />
+            <span>{t.detail.backToRail}</span>
+            <X className="w-3.5 h-3.5" />
           </button>
 
-          {/* LEFT: Large Photography Inspection Stage */}
-          <div className="lg:col-span-7 bg-ivory-warm/75 flex flex-col justify-between p-5 sm:p-8">
-            <div className="flex items-center justify-between gap-2 pb-3">
-              <span className="text-[10px] uppercase tracking-[0.24em] text-espresso-soft">
-                No. {jacket.code} · {activeView?.label ?? '360° View'}
-              </span>
-              <div className="flex items-center gap-1 pr-20 sm:pr-0">
-                <button
-                  type="button"
-                  aria-label="Zoom out"
-                  disabled={zoom <= 1}
-                  onClick={() => {
-                    const next = Math.max(1, Number((zoom - 0.5).toFixed(2)));
-                    setZoom(next);
-                    if (next === 1) setPan({ x: 0, y: 0 });
-                  }}
-                  className="w-8 h-8 flex items-center justify-center border border-sand-dark/40 bg-ivory text-espresso disabled:opacity-35 hover:border-espresso"
-                >
-                  <ZoomOut className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Zoom in"
-                  disabled={zoom >= 2.5}
-                  onClick={() => setZoom((z) => Math.min(2.5, Number((z + 0.5).toFixed(2))))}
-                  className="w-8 h-8 flex items-center justify-center border border-sand-dark/40 bg-ivory text-espresso disabled:opacity-35 hover:border-espresso"
-                >
-                  <ZoomIn className="w-3.5 h-3.5" />
-                </button>
-                {zoom > 1 && (
+          {/* SINGLE SCROLLABLE BODY ON MOBILE / SPLIT PANELS ON DESKTOP */}
+          <div className="flex-1 overflow-y-auto overscroll-contain lg:contents">
+            {/* LEFT PANEL: PHOTOGRAPHY GALLERY */}
+            <div className="lg:col-span-7 bg-ivory-warm/75 p-4 sm:p-6 lg:p-8 flex flex-col justify-between lg:overflow-y-auto">
+              {/* Top Gallery Bar: Transparency Badge + Counter + Zoom */}
+              <div className="flex items-center justify-between gap-2 pb-3">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="px-2.5 py-1 rounded-full bg-ivory border border-sand-dark/40 text-[10px] uppercase tracking-[0.16em] text-espresso-muted">
+                    {jacket.mediaType === 'reference'
+                      ? t.detail.referenceBadge
+                      : t.detail.conceptBadge}
+                  </span>
+                  {hasMultipleViews && (
+                    <span className="text-[11px] font-medium text-espresso-soft">
+                      {activeViewIdx + 1} / {views.length}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    aria-label="Reset zoom"
+                    aria-label="Zoom out"
+                    disabled={zoom <= 1}
                     onClick={() => {
-                      setZoom(1);
-                      setPan({ x: 0, y: 0 });
+                      const next = Math.max(1, Number((zoom - 0.5).toFixed(2)));
+                      setZoom(next);
+                      if (next === 1) setPan({ x: 0, y: 0 });
                     }}
-                    className="w-8 h-8 flex items-center justify-center border border-sand-dark/40 bg-ivory text-espresso hover:border-espresso"
+                    className="w-9 h-9 rounded-full flex items-center justify-center border border-espresso/20 bg-ivory text-espresso disabled:opacity-35 hover:border-espresso transition-colors"
                   >
-                    <RotateCcw className="w-3.5 h-3.5" />
+                    <ZoomOut className="w-3.5 h-3.5" />
                   </button>
+                  <button
+                    type="button"
+                    aria-label="Zoom in"
+                    disabled={zoom >= 2.5}
+                    onClick={() => setZoom((z) => Math.min(2.5, Number((z + 0.5).toFixed(2))))}
+                    className="w-9 h-9 rounded-full flex items-center justify-center border border-espresso/20 bg-ivory text-espresso disabled:opacity-35 hover:border-espresso transition-colors"
+                  >
+                    <ZoomIn className="w-3.5 h-3.5" />
+                  </button>
+                  {zoom > 1 && (
+                    <button
+                      type="button"
+                      aria-label="Reset zoom"
+                      onClick={() => {
+                        setZoom(1);
+                        setPan({ x: 0, y: 0 });
+                      }}
+                      className="w-9 h-9 rounded-full flex items-center justify-center border border-espresso/20 bg-ivory text-espresso hover:border-espresso transition-colors"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Main Uncropped Photo Stage */}
+              <div
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={handlePointerUp}
+                onPointerCancel={handlePointerUp}
+                className={cn(
+                  'relative w-full h-[44svh] sm:h-[50svh] lg:h-[54vh] overflow-hidden flex items-center justify-center select-none',
+                  zoom > 1 ? 'cursor-grab active:cursor-grabbing touch-none' : 'touch-pan-y'
+                )}
+              >
+                <AnimatePresence mode="wait">
+                  <motion.img
+                    key={activeView.id}
+                    src={activeView.src}
+                    alt={`${jacket.name} — ${activeView.label[locale]}`}
+                    initial={{ opacity: 0.25 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0.25 }}
+                    transition={{ duration: 0.2 }}
+                    draggable={false}
+                    style={{
+                      transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
+                      transition: isDragging
+                        ? 'none'
+                        : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
+                    }}
+                    className="max-h-full max-w-full object-contain"
+                  />
+                </AnimatePresence>
+
+                {/* Prev / Next Overlay Arrows when multiple photos exist */}
+                {hasMultipleViews && zoom === 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => goView(activeViewIdx - 1)}
+                      aria-label="Previous photo"
+                      className="absolute start-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-ivory/90 border border-espresso/15 flex items-center justify-center text-espresso hover:bg-espresso hover:text-ivory transition-colors"
+                    >
+                      <ChevronLeft className="w-4 h-4 rtl:rotate-180" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => goView(activeViewIdx + 1)}
+                      aria-label="Next photo"
+                      className="absolute end-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-ivory/90 border border-espresso/15 flex items-center justify-center text-espresso hover:bg-espresso hover:text-ivory transition-colors"
+                    >
+                      <ChevronRight className="w-4 h-4 rtl:rotate-180" />
+                    </button>
+                  </>
+                )}
+
+                {zoom > 1 && (
+                  <div className="absolute bottom-3 start-3 px-3 py-1 rounded-full bg-ivory/95 border border-sand-dark/35 text-[10px] uppercase tracking-[0.14em] flex items-center gap-1.5">
+                    <Move className="w-3 h-3" />
+                    <span>
+                      {t.detail.dragToInspect} · {zoom.toFixed(1)}×
+                    </span>
+                  </div>
                 )}
               </div>
-            </div>
 
-            {/* Interactive Image Canvas */}
-            <div
-              onPointerDown={handlePointerDown}
-              onPointerMove={handlePointerMove}
-              onPointerUp={handlePointerUp}
-              onPointerCancel={handlePointerUp}
-              onDoubleClick={() => {
-                if (zoom > 1) {
-                  setZoom(1);
-                  setPan({ x: 0, y: 0 });
-                } else {
-                  setZoom(2);
-                }
-              }}
-              className={cn(
-                'relative w-full h-[46vh] sm:h-[56vh] overflow-hidden flex items-center justify-center touch-none select-none',
-                has360 && activeViewIdx === -1
-                  ? 'cursor-ew-resize'
-                  : zoom > 1
-                    ? 'cursor-grab active:cursor-grabbing'
-                    : 'cursor-zoom-in'
-              )}
-            >
-              <img
-                src={displaySrc}
-                alt={`${jacket.name} — ${activeView?.label ?? 'Inspection'}`}
-                draggable={false}
-                style={{
-                  transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
-                  transition: isDragging ? 'none' : 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1)',
-                }}
-                className="max-h-full max-w-full object-contain"
-              />
-
-              {zoom > 1 && (
-                <div className="absolute bottom-3 left-3 px-3 py-1 bg-ivory/90 text-[10px] uppercase tracking-[0.18em] text-espresso flex items-center gap-1.5 border border-sand-dark/30">
-                  <Move className="w-3 h-3" />
-                  <span>Drag to inspect weave · {zoom.toFixed(1)}×</span>
-                </div>
-              )}
-            </div>
-
-            {/* Genuine Available Views Switcher */}
-            <div className="pt-4 flex flex-wrap items-center justify-center gap-2">
-              {has360 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveViewIdx(-1);
-                    setZoom(1);
-                    setPan({ x: 0, y: 0 });
-                  }}
-                  className={cn(
-                    'inline-flex items-center gap-1.5 px-3.5 py-2 text-[10px] uppercase tracking-[0.18em] border transition-colors',
-                    activeViewIdx === -1
-                      ? 'bg-espresso text-ivory border-espresso'
-                      : 'bg-ivory text-espresso-muted border-sand-dark/40 hover:border-espresso'
-                  )}
-                >
-                  <RotateCw className="w-3 h-3" />
-                  <span>360° Drag</span>
-                </button>
-              )}
-              {jacket.views.map((v, idx) => (
-                <button
-                  key={v.id}
-                  type="button"
-                  onClick={() => {
-                    setActiveViewIdx(idx);
-                    setZoom(1);
-                    setPan({ x: 0, y: 0 });
-                  }}
-                  className={cn(
-                    'px-3.5 py-2 text-[10px] uppercase tracking-[0.18em] border transition-colors',
-                    activeViewIdx === idx
-                      ? 'bg-espresso text-ivory border-espresso'
-                      : 'bg-ivory text-espresso-muted border-sand-dark/40 hover:border-espresso'
-                  )}
-                >
-                  {v.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* RIGHT: Clean Product Details & WhatsApp Ordering */}
-          <div className="lg:col-span-5 p-6 sm:p-10 flex flex-col justify-between space-y-6">
-            <div className="space-y-5">
-              <div className="space-y-1.5 pr-16">
-                <p className="text-[10px] uppercase tracking-[0.26em] text-terracotta font-medium">
-                  {jacket.collection} · No. {jacket.code}
-                </p>
-                <h2 className="font-serif text-4xl text-espresso leading-tight">{jacket.name}</h2>
-                <p className="font-serif text-2xl text-espresso-muted pt-1">
-                  {formatPrice(jacket.price, IZURAN_CONFIG.currency)}
-                </p>
-              </div>
-
-              <p className="text-sm text-espresso-muted leading-relaxed">{jacket.description}</p>
-
-              {/* Size Selector */}
-              <div className="space-y-3 pt-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] uppercase tracking-[0.22em] text-espresso font-medium">
-                    {t.detail.selectSize}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setSizeGuideOpen(true)}
-                    className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.18em] text-espresso-muted hover:text-terracotta underline underline-offset-4"
-                  >
-                    <Ruler className="w-3.5 h-3.5" />
-                    <span>{t.detail.sizeGuide}</span>
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-6 gap-2">
-                  {ALL_SIZES.map((size) => {
-                    const available = jacket.sizes.includes(size);
-                    const active = selectedSize === size;
+              {/* Thumbnail Navigation Strip (Dedicated to THIS jacket only) */}
+              <div className="pt-4">
+                <div className="flex items-center justify-center gap-2.5 overflow-x-auto no-scrollbar py-1">
+                  {views.map((view, idx) => {
+                    const isActive = idx === activeViewIdx;
                     return (
                       <button
-                        key={size}
+                        key={view.id}
                         type="button"
-                        disabled={!available}
-                        onClick={() => {
-                          setSelectedSize(size);
-                          setSizeError(false);
-                        }}
+                        onClick={() => goView(idx)}
                         className={cn(
-                          'h-11 text-xs tracking-[0.14em] border transition-colors',
-                          active
-                            ? 'bg-espresso text-ivory border-espresso font-semibold'
-                            : available
-                              ? 'bg-ivory border-sand-dark/50 text-espresso hover:border-espresso'
-                              : 'bg-ivory-warm/50 border-sand/40 text-espresso-soft/40 line-through cursor-not-allowed'
+                          'group relative shrink-0 w-16 sm:w-20 aspect-[4/5] overflow-hidden border transition-all bg-ivory',
+                          isActive
+                            ? 'border-espresso ring-1 ring-espresso'
+                            : 'border-sand-dark/45 opacity-75 hover:opacity-100 hover:border-espresso/60'
                         )}
                       >
-                        {size}
+                        <img
+                          src={view.src}
+                          alt={view.label[locale]}
+                          loading="lazy"
+                          className="w-full h-full object-cover"
+                        />
+                        <span className="sr-only">{view.label[locale]}</span>
                       </button>
                     );
                   })}
                 </div>
-
-                {sizeError && (
-                  <p className="text-xs text-terracotta font-medium">{t.detail.sizeRequired}</p>
-                )}
-              </div>
-
-              {/* Material & Craft Notes */}
-              <div className="space-y-3 pt-4 border-t border-sand/60 text-xs text-espresso-muted">
-                <div>
-                  <span className="block text-[10px] uppercase tracking-[0.2em] text-espresso font-medium mb-0.5">
-                    {t.detail.fabric}
-                  </span>
-                  <p className="leading-relaxed">{jacket.fabric}</p>
-                </div>
-                <div>
-                  <span className="block text-[10px] uppercase tracking-[0.2em] text-espresso font-medium mb-0.5">
-                    {t.detail.craftsmanship}
-                  </span>
-                  <p className="leading-relaxed">{jacket.craftsmanship}</p>
-                </div>
+                <p className="text-center text-[10px] uppercase tracking-[0.18em] text-espresso-soft mt-2">
+                  {activeView.label[locale]}
+                </p>
               </div>
             </div>
 
-            {/* Primary WhatsApp Order Action */}
-            <div className="space-y-3 pt-4 border-t border-sand/60">
-              <button
-                type="button"
-                onClick={handleOrderWhatsApp}
-                className="w-full py-4 bg-espresso text-ivory hover:bg-terracotta text-xs uppercase tracking-[0.22em] font-medium flex items-center justify-center gap-2.5 transition-colors"
-              >
-                <MessageCircle className="w-4 h-4" />
-                <span>{t.detail.orderWhatsapp}</span>
-              </button>
+            {/* RIGHT PANEL: PRODUCT INFORMATION & ORDERING */}
+            <div className="lg:col-span-5 p-5 sm:p-8 lg:p-9 lg:overflow-y-auto flex flex-col justify-between space-y-6">
+              <div className="space-y-5">
+                <div className="hidden lg:block space-y-1.5 pe-28">
+                  <p className="text-[10px] uppercase tracking-[0.24em] text-terracotta font-medium">
+                    {jacket.collectionLabel[locale]} · {jacket.code}
+                  </p>
+                  <h2 className="font-serif text-4xl text-espresso leading-tight">{jacket.name}</h2>
+                  <p className="font-serif text-2xl text-espresso-muted pt-0.5">
+                    {formatPrice(jacket.price, IZURAN_CONFIG.currency)}
+                  </p>
+                </div>
 
-              <Link
-                to={`/jacket/${jacket.slug}`}
-                onClick={onClose}
-                className="w-full py-2.5 text-[10px] uppercase tracking-[0.2em] text-espresso-soft hover:text-espresso flex items-center justify-center gap-1.5 transition-colors"
-              >
-                <span>Open Full Jacket Page</span>
-                <ExternalLink className="w-3 h-3" />
-              </Link>
+                <p className="text-sm text-espresso-muted leading-relaxed">
+                  {jacket.description[locale]}
+                </p>
+
+                {/* Size Selector */}
+                <div className="space-y-3 pt-1">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] uppercase tracking-[0.2em] text-espresso font-medium">
+                      {t.detail.selectSize}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSizeGuideOpen(true)}
+                      className="inline-flex items-center gap-1.5 text-[11px] text-espresso-muted hover:text-terracotta underline underline-offset-4 transition-colors"
+                    >
+                      <Ruler className="w-3.5 h-3.5" />
+                      <span>{t.detail.sizeGuide}</span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-6 gap-2" dir="ltr">
+                    {ALL_SIZES.map((size) => {
+                      const available = jacket.sizes.includes(size);
+                      const active = selectedSize === size;
+                      return (
+                        <button
+                          key={size}
+                          type="button"
+                          disabled={!available}
+                          onClick={() => {
+                            setSelectedSize(size);
+                            setSizeError(false);
+                          }}
+                          className={cn(
+                            'h-11 rounded-md text-xs font-medium tracking-[0.1em] border transition-all',
+                            active
+                              ? 'bg-espresso text-ivory border-espresso shadow-sm'
+                              : available
+                                ? 'bg-ivory border-espresso/20 text-espresso hover:border-espresso'
+                                : 'bg-ivory-warm/50 border-sand/40 text-espresso-soft/40 line-through cursor-not-allowed'
+                          )}
+                        >
+                          {size}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {sizeError && (
+                    <p className="text-xs text-terracotta font-medium">{t.detail.sizeRequired}</p>
+                  )}
+                </div>
+
+                {/* Quantity Selector */}
+                <div className="flex items-center justify-between py-3 border-y border-sand/60">
+                  <span className="text-[11px] uppercase tracking-[0.2em] text-espresso font-medium">
+                    {t.detail.quantity}
+                  </span>
+                  <div className="inline-flex items-center rounded-full border border-espresso/20 bg-ivory-soft p-0.5">
+                    <button
+                      type="button"
+                      aria-label="Decrease quantity"
+                      onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                      className="w-8 h-8 rounded-full flex items-center justify-center text-espresso hover:bg-ivory-warm transition-colors"
+                    >
+                      <Minus className="w-3.5 h-3.5" />
+                    </button>
+                    <span className="w-9 text-center text-sm font-medium text-espresso">
+                      {quantity}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="Increase quantity"
+                      onClick={() => setQuantity((q) => Math.min(10, q + 1))}
+                      className="w-8 h-8 rounded-full flex items-center justify-center text-espresso hover:bg-ivory-warm transition-colors"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Fabric, Craftsmanship & Colorway */}
+                <div className="space-y-3 text-xs text-espresso-muted">
+                  <div>
+                    <span className="block text-[10px] uppercase tracking-[0.2em] text-espresso font-medium mb-0.5">
+                      {t.detail.colorway}
+                    </span>
+                    <p>{jacket.colorway[locale]}</p>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] uppercase tracking-[0.2em] text-espresso font-medium mb-0.5">
+                      {t.detail.fabric}
+                    </span>
+                    <p className="leading-relaxed">{jacket.fabric[locale]}</p>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] uppercase tracking-[0.2em] text-espresso font-medium mb-0.5">
+                      {t.detail.craftsmanship}
+                    </span>
+                    <p className="leading-relaxed">{jacket.craftsmanship[locale]}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Desktop WhatsApp Order CTA */}
+              <div className="hidden lg:block space-y-3 pt-4 border-t border-sand/60">
+                <button
+                  type="button"
+                  onClick={handleOrderWhatsApp}
+                  className="btn-primary w-full h-12"
+                >
+                  <WhatsAppIcon className="w-4 h-4" />
+                  <span>
+                    {t.detail.orderWhatsapp} · {totalPrice}
+                  </span>
+                </button>
+
+                <Link
+                  to={`/jacket/${jacket.slug}`}
+                  onClick={onClose}
+                  className="w-full py-2 text-[10px] uppercase tracking-[0.18em] text-espresso-soft hover:text-espresso flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <span>{t.detail.openFullPage}</span>
+                  <ExternalLink className="w-3 h-3" />
+                </Link>
+              </div>
             </div>
+          </div>
+
+          {/* MOBILE STICKY BOTTOM WHATSAPP ORDER BAR */}
+          <div className="lg:hidden shrink-0 bg-ivory/95 backdrop-blur-md border-t border-sand px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] flex items-center justify-between gap-3 z-30">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-espresso">{totalPrice}</p>
+              <p className="text-[11px] text-espresso-muted truncate">
+                {selectedSize ? `${t.sizeGuide.size}: ${selectedSize} · ×${quantity}` : t.detail.selectSize}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleOrderWhatsApp}
+              className="btn-primary h-11 px-5 shrink-0"
+            >
+              <WhatsAppIcon className="w-4 h-4" />
+              <span>{t.detail.orderWhatsapp}</span>
+            </button>
           </div>
         </motion.div>
       </motion.div>
@@ -551,28 +691,32 @@ const JacketInspectionModal: React.FC<{
   );
 };
 
-/**
- * ClothingRailHero — Signature Photography-Based Hanging Jacket Showroom
- */
 export const ClothingRailHero: React.FC<ClothingRailHeroProps> = ({ products, className }) => {
-  const { t } = useLocale();
+  const { locale, isRtl, t } = useLocale();
   const scrollRef = useRef<HTMLDivElement>(null);
+  const [activeCollection, setActiveCollection] = useState<'all' | CollectionKey>('all');
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [selectedJacket, setSelectedJacket] = useState<JacketProduct | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
 
+  const visibleProducts = useMemo(() => {
+    if (activeCollection === 'all') return products;
+    return products.filter((p) => p.collectionKey === activeCollection);
+  }, [products, activeCollection]);
+
   const scrollRail = (dir: -1 | 1) => {
     if (!scrollRef.current) return;
-    const step = Math.min(scrollRef.current.clientWidth * 0.72, 420);
-    scrollRef.current.scrollBy({ left: dir * step, behavior: 'smooth' });
+    const step = Math.min(scrollRef.current.clientWidth * 0.72, 400);
+    const signedDir = isRtl ? -dir : dir;
+    scrollRef.current.scrollBy({ left: signedDir * step, behavior: 'smooth' });
   };
 
   const handleScroll = () => {
     if (!scrollRef.current) return;
     const el = scrollRef.current;
-    const itemW = el.scrollWidth / Math.max(products.length, 1);
-    const idx = Math.round(el.scrollLeft / itemW);
-    setActiveIndex(Math.max(0, Math.min(products.length - 1, idx)));
+    const itemW = el.scrollWidth / Math.max(visibleProducts.length, 1);
+    const idx = Math.round(Math.abs(el.scrollLeft) / itemW);
+    setActiveIndex(Math.max(0, Math.min(visibleProducts.length - 1, idx)));
   };
 
   return (
@@ -583,7 +727,6 @@ export const ClothingRailHero: React.FC<ClothingRailHeroProps> = ({ products, cl
         className
       )}
     >
-      {/* Subtle sunlit wall gallery glow */}
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
@@ -592,11 +735,11 @@ export const ClothingRailHero: React.FC<ClothingRailHeroProps> = ({ products, cl
         }}
       />
 
-      {/* Section Header */}
-      <div className="relative z-10 max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 mb-12 sm:mb-16">
+      {/* Header + Collection Filters */}
+      <div className="relative z-10 max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 mb-10 sm:mb-14 space-y-7">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div className="space-y-2.5">
-            <p className="text-[10px] uppercase tracking-[0.3em] text-terracotta font-medium">
+            <p className="text-[10px] uppercase tracking-[0.28em] text-terracotta font-medium">
               {t.rail.eyebrow}
             </p>
             <h2 className="font-serif text-4xl sm:text-5xl lg:text-6xl text-espresso font-light tracking-tight">
@@ -607,38 +750,78 @@ export const ClothingRailHero: React.FC<ClothingRailHeroProps> = ({ products, cl
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
-            <span className="hidden lg:inline-block text-[10px] uppercase tracking-[0.22em] text-espresso-soft mr-2">
+          <div className="flex items-center gap-2.5">
+            <span className="hidden lg:inline-block text-[10px] uppercase tracking-[0.2em] text-espresso-soft me-2">
               {t.rail.hint}
             </span>
             <button
               type="button"
               onClick={() => scrollRail(-1)}
-              aria-label="Scroll rail left"
-              className="w-11 h-11 rounded-full border border-espresso/20 bg-ivory/80 hover:bg-espresso hover:text-ivory flex items-center justify-center transition-colors"
+              aria-label="Scroll rail previous"
+              className="w-11 h-11 rounded-full border border-espresso/20 bg-ivory/90 hover:bg-espresso hover:text-ivory flex items-center justify-center transition-colors"
             >
-              <ChevronLeft className="w-4 h-4" />
+              <ChevronLeft className="w-4 h-4 rtl:rotate-180" />
             </button>
             <button
               type="button"
               onClick={() => scrollRail(1)}
-              aria-label="Scroll rail right"
-              className="w-11 h-11 rounded-full border border-espresso/20 bg-ivory/80 hover:bg-espresso hover:text-ivory flex items-center justify-center transition-colors"
+              aria-label="Scroll rail next"
+              className="w-11 h-11 rounded-full border border-espresso/20 bg-ivory/90 hover:bg-espresso hover:text-ivory flex items-center justify-center transition-colors"
             >
-              <ChevronRight className="w-4 h-4" />
+              <ChevronRight className="w-4 h-4 rtl:rotate-180" />
             </button>
           </div>
+        </div>
+
+        {/* Minimal Collection Filter Pills */}
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveCollection('all');
+              setActiveIndex(0);
+            }}
+            className={cn(
+              'shrink-0 h-9 px-4 rounded-full text-[11px] uppercase tracking-[0.16em] border transition-all',
+              activeCollection === 'all'
+                ? 'bg-espresso text-ivory border-espresso shadow-sm'
+                : 'bg-ivory/80 text-espresso-muted border-espresso/15 hover:border-espresso/50 hover:text-espresso'
+            )}
+          >
+            {t.rail.allCollections} ({products.length})
+          </button>
+          {COLLECTIONS.map((col) => {
+            const count = products.filter((p) => p.collectionKey === col.key).length;
+            if (count === 0) return null;
+            const isActive = activeCollection === col.key;
+            return (
+              <button
+                key={col.key}
+                type="button"
+                onClick={() => {
+                  setActiveCollection(col.key);
+                  setActiveIndex(0);
+                }}
+                className={cn(
+                  'shrink-0 h-9 px-4 rounded-full text-[11px] uppercase tracking-[0.16em] border transition-all',
+                  isActive
+                    ? 'bg-espresso text-ivory border-espresso shadow-sm'
+                    : 'bg-ivory/80 text-espresso-muted border-espresso/15 hover:border-espresso/50 hover:text-espresso'
+                )}
+              >
+                {col.label[locale]}
+              </button>
+            );
+          })}
         </div>
       </div>
 
       {/* Physical Brushed-Bronze Horizontal Clothing Rail */}
       <div className="relative">
-        {/* Ceiling Drop-Rods */}
-        <div className="hidden md:block absolute left-[12%] -top-12 h-16 w-[2px] bg-gradient-to-b from-bronze/20 via-bronze/75 to-bronze-dark pointer-events-none z-10" />
-        <div className="hidden md:block absolute right-[12%] -top-12 h-16 w-[2px] bg-gradient-to-b from-bronze/20 via-bronze/75 to-bronze-dark pointer-events-none z-10" />
+        <div className="hidden md:block absolute start-[12%] -top-12 h-16 w-[2px] bg-gradient-to-b from-bronze/20 via-bronze/75 to-bronze-dark pointer-events-none z-10" />
+        <div className="hidden md:block absolute end-[12%] -top-12 h-16 w-[2px] bg-gradient-to-b from-bronze/20 via-bronze/75 to-bronze-dark pointer-events-none z-10" />
 
-        {/* Horizontal Metallic Rail Bar */}
-        <div className="absolute left-0 right-0 top-[10px] z-10 pointer-events-none">
+        <div className="absolute inset-x-0 top-[10px] z-10 pointer-events-none">
           <div
             className="h-[11px] w-full shadow-md"
             style={{
@@ -649,13 +832,12 @@ export const ClothingRailHero: React.FC<ClothingRailHeroProps> = ({ products, cl
           <div className="h-5 w-full bg-gradient-to-b from-espresso/12 to-transparent" />
         </div>
 
-        {/* Hanging Transparent WEBP Jackets Track */}
         <div
           ref={scrollRef}
           onScroll={handleScroll}
           className="flex items-start gap-4 sm:gap-8 lg:gap-10 overflow-x-auto no-scrollbar snap-x snap-mandatory px-6 sm:px-12 lg:px-16 pb-10 pt-0.5 cursor-grab active:cursor-grabbing"
         >
-          {products.map((jacket, idx) => (
+          {visibleProducts.map((jacket, idx) => (
             <HangingGarment
               key={jacket.id}
               jacket={jacket}
@@ -673,7 +855,7 @@ export const ClothingRailHero: React.FC<ClothingRailHeroProps> = ({ products, cl
       {/* Rail Progress Indicator */}
       <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 mt-2 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          {products.map((j, idx) => (
+          {visibleProducts.map((j, idx) => (
             <button
               key={j.id}
               type="button"
@@ -690,12 +872,11 @@ export const ClothingRailHero: React.FC<ClothingRailHeroProps> = ({ products, cl
             />
           ))}
         </div>
-        <span className="text-[10px] uppercase tracking-[0.24em] text-espresso-soft">
-          {String(activeIndex + 1).padStart(2, '0')} / {String(products.length).padStart(2, '0')}
+        <span className="text-[10px] uppercase tracking-[0.22em] text-espresso-soft" dir="ltr">
+          {String(activeIndex + 1).padStart(2, '0')} / {String(visibleProducts.length).padStart(2, '0')}
         </span>
       </div>
 
-      {/* Lifted Jacket Inspection Overlay */}
       <AnimatePresence>
         {selectedJacket && (
           <JacketInspectionModal
