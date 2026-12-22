@@ -38,7 +38,7 @@ export interface JacketProduct {
   cutoutImage: string;
   /** Clean full studio WEBP photograph */
   frontImage: string;
-  /** Dedicated gallery belonging strictly to THIS jacket (no duplicated or shared photos) */
+  /** Dedicated multi-image gallery belonging strictly to THIS jacket */
   views: JacketViewAsset[];
   /** Optional genuine multi-frame 360° photographic sequence */
   sequence360?: string[];
@@ -122,8 +122,18 @@ export const JACKETS: JacketProduct[] = [
         src: '/images/jackets/original/front.webp',
       },
       {
+        id: 'collar',
+        label: { en: 'Collar Close-Up', fr: 'Détail du Col', ar: 'تفاصيل الياقة' },
+        src: '/images/jackets/original/collar.webp',
+      },
+      {
+        id: 'pockets',
+        label: { en: 'Pockets & Zipper', fr: 'Poches & Zip', ar: 'الجيوب والسحّاب' },
+        src: '/images/jackets/original/pockets.webp',
+      },
+      {
         id: 'collar-pockets',
-        label: { en: 'Collar & Pockets', fr: 'Col & Poches', ar: 'الياقة والجيوب' },
+        label: { en: 'Atelier Collar Macro', fr: 'Macro Col & Poche', ar: 'لقطة مقربة للياقة' },
         src: '/images/jackets/original/detail-01.webp',
       },
       {
@@ -173,8 +183,23 @@ export const JACKETS: JacketProduct[] = [
     views: [
       {
         id: 'front',
-        label: { en: 'Front Concept', fr: 'Vue de Face', ar: 'الواجهة الأمامية' },
+        label: { en: 'Front View', fr: 'Vue de Face', ar: 'الواجهة الأمامية' },
         src: '/images/jackets/atlas-noir/front.webp',
+      },
+      {
+        id: 'collar',
+        label: { en: 'Stand Collar & Yoke', fr: 'Col Officier & Empiècement', ar: 'الياقة والكتفين' },
+        src: '/images/jackets/atlas-noir/collar.webp',
+      },
+      {
+        id: 'pockets',
+        label: { en: 'Welt Pockets & Placket', fr: 'Poches Passepoilées', ar: 'الجيوب والواجهة' },
+        src: '/images/jackets/atlas-noir/pockets.webp',
+      },
+      {
+        id: 'fabric',
+        label: { en: 'Charcoal & Jute Texture', fr: 'Texture Charbon & Jute', ar: 'نسيج القماش والجوت' },
+        src: '/images/jackets/atlas-noir/fabric.webp',
       },
     ],
     mediaType: 'concept',
@@ -218,8 +243,23 @@ export const JACKETS: JacketProduct[] = [
     views: [
       {
         id: 'front',
-        label: { en: 'Front Concept', fr: 'Vue de Face', ar: 'الواجهة الأمامية' },
+        label: { en: 'Front View', fr: 'Vue de Face', ar: 'الواجهة الأمامية' },
         src: '/images/jackets/sahara-edition/front.webp',
+      },
+      {
+        id: 'collar',
+        label: { en: 'Mandarin Collar', fr: 'Col Mao', ar: 'الياقة الدائرية' },
+        src: '/images/jackets/sahara-edition/collar.webp',
+      },
+      {
+        id: 'pockets',
+        label: { en: 'Horn Buttons & Pockets', fr: 'Boutons & Poches', ar: 'الأزرار والجيوب' },
+        src: '/images/jackets/sahara-edition/pockets.webp',
+      },
+      {
+        id: 'fabric',
+        label: { en: 'Slubbed Linen-Jute Weave', fr: 'Trame Lin-Jute', ar: 'نسيج الكتان والجوت' },
+        src: '/images/jackets/sahara-edition/fabric.webp',
       },
     ],
     mediaType: 'concept',
@@ -263,8 +303,23 @@ export const JACKETS: JacketProduct[] = [
     views: [
       {
         id: 'front',
-        label: { en: 'Front Concept', fr: 'Vue de Face', ar: 'الواجهة الأمامية' },
+        label: { en: 'Front View', fr: 'Vue de Face', ar: 'الواجهة الأمامية' },
         src: '/images/jackets/tifinagh-signature/front.webp',
+      },
+      {
+        id: 'collar',
+        label: { en: 'Collar & Emblem', fr: 'Col & Emblème', ar: 'الياقة وشعار تيفيناغ' },
+        src: '/images/jackets/tifinagh-signature/collar.webp',
+      },
+      {
+        id: 'pockets',
+        label: { en: 'Bronze Snaps & Pockets', fr: 'Pressions & Poches', ar: 'الأزرار البرونزية والجيوب' },
+        src: '/images/jackets/tifinagh-signature/pockets.webp',
+      },
+      {
+        id: 'fabric',
+        label: { en: 'Basketweave Texture', fr: 'Texture Nattée', ar: 'تفاصيل نسيج القماش' },
+        src: '/images/jackets/tifinagh-signature/fabric.webp',
       },
     ],
     mediaType: 'concept',
@@ -308,8 +363,23 @@ export const JACKETS: JacketProduct[] = [
     views: [
       {
         id: 'front',
-        label: { en: 'Front Concept', fr: 'Vue de Face', ar: 'الواجهة الأمامية' },
+        label: { en: 'Front View', fr: 'Vue de Face', ar: 'الواجهة الأمامية' },
         src: '/images/jackets/raw-heritage/front.webp',
+      },
+      {
+        id: 'collar',
+        label: { en: 'Kilim Shoulder Yoke', fr: 'Empiècement Kilim', ar: 'كتف الكليم المنسوج' },
+        src: '/images/jackets/raw-heritage/collar.webp',
+      },
+      {
+        id: 'pockets',
+        label: { en: 'Storm Flap & Body', fr: 'Rabat & Coupe', ar: 'تفاصيل الواجهة والقصّة' },
+        src: '/images/jackets/raw-heritage/pockets.webp',
+      },
+      {
+        id: 'fabric',
+        label: { en: 'Raw Burlap & Sleeve Kilim', fr: 'Jute Brut & Manches', ar: 'نسيج الجوت والكليم' },
+        src: '/images/jackets/raw-heritage/fabric.webp',
       },
     ],
     mediaType: 'concept',
@@ -353,8 +423,23 @@ export const JACKETS: JacketProduct[] = [
     views: [
       {
         id: 'front',
-        label: { en: 'Front Concept', fr: 'Vue de Face', ar: 'الواجهة الأمامية' },
+        label: { en: 'Front View', fr: 'Vue de Face', ar: 'الواجهة الأمامية' },
         src: '/images/jackets/atlas-experimental/front.webp',
+      },
+      {
+        id: 'collar',
+        label: { en: 'Notched Wool Lapels', fr: 'Revers en Laine', ar: 'ياقة الصوف المفصّل' },
+        src: '/images/jackets/atlas-experimental/collar.webp',
+      },
+      {
+        id: 'pockets',
+        label: { en: 'Tapestry & Pocket Flaps', fr: 'Tapisserie & Poches', ar: 'النسيج والجيوب' },
+        src: '/images/jackets/atlas-experimental/pockets.webp',
+      },
+      {
+        id: 'fabric',
+        label: { en: 'Wool & Tapestry Contrast', fr: 'Contraste Laine & Tapisserie', ar: 'تباين الصوف والنسيج' },
+        src: '/images/jackets/atlas-experimental/fabric.webp',
       },
     ],
     mediaType: 'concept',
